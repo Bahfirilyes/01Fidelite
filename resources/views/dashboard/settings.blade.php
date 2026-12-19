@@ -1,7 +1,7 @@
 @extends('layouts.app', ['title' => 'Paramètres'])
 @section('content')
 <h1 class="text-3xl font-extrabold text-navy">Paramètres</h1>
-<div class="mt-8 grid gap-6 lg:grid-cols-[1fr_320px]">
+<div class="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-[1fr_320px]">
     <form method="post" action="{{ route('settings.update') }}" enctype="multipart/form-data" class="grid content-start gap-6">
         @csrf @method('put')
         <section class="card grid gap-5 p-6">
@@ -42,13 +42,14 @@
             <h2 class="font-extrabold text-navy">Apparence de la carte</h2>
             <div class="flex flex-wrap items-center gap-5">
                 @if ($shop->logoUrl())
-                    <img id="logo-img" src="{{ $shop->logoUrl() }}" alt="" class="size-20 rounded-2xl border border-line object-cover">
+                    <img id="logo-img" src="{{ $shop->logoUrl() }}" alt="" class="h-20 w-auto min-w-20 max-w-56 rounded-2xl border border-line bg-white object-contain p-2">
                 @else
-                    <img id="logo-img" alt="" class="size-20 rounded-2xl border border-line object-cover" hidden>
+                    <img id="logo-img" alt="" class="h-20 w-auto min-w-20 max-w-56 rounded-2xl border border-line bg-white object-contain p-2" hidden>
                 @endif
-                <div>
+                <div class="min-w-0 flex-1 basis-56">
                     <label class="label" for="logo">Logo</label>
-                    <input id="logo" name="logo" type="file" accept="image/*" data-preview="#logo-img" class="text-sm">
+                    <input id="logo" name="logo" type="file" accept="image/*" data-preview="#logo-img" class="text-sm max-w-full">
+                    <p class="mt-1 text-xs text-muted">PNG, JPG ou WebP, 4 Mo max. Carré ou horizontal : le logo n'est jamais coupé. Un fond transparent rend mieux.</p>
                     @error('logo')<p class="error">{{ $message }}</p>@enderror
                     @if ($shop->logoUrl())<label class="mt-2 flex items-center gap-2 text-sm"><input type="checkbox" name="remove_logo" value="1" class="check"> Retirer le logo</label>@endif
                 </div>

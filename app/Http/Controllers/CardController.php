@@ -181,7 +181,7 @@ class CardController extends Controller
     public function manifest(Shop $shop, string $token)
     {
         $customer = $this->customer($shop, $token);
-        $icon = $shop->logoUrl() ?? asset('img/apple-touch-icon.png');
+        $icon = $shop->iconUrl() ?? asset('img/apple-touch-icon.png');
 
         return response()->json([
             'name' => $shop->name,

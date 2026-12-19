@@ -5,9 +5,9 @@
         <h1 class="text-3xl font-extrabold text-navy">Clients</h1>
         <p class="mt-1 text-muted">{{ $counts['all'] }} carte(s){{ $shop->limit('max_customers') ? ' sur '.$shop->limit('max_customers').' possibles' : '' }}</p>
     </div>
-    <form method="get" class="flex gap-2">
+    <form method="get" class="flex w-full gap-2 sm:w-auto">
         <input type="hidden" name="f" value="{{ $filter }}">
-        <input class="input w-56" type="search" name="q" value="{{ request('q') }}" placeholder="Nom ou téléphone" aria-label="Rechercher un client">
+        <input class="input min-w-0 flex-1 sm:w-56 sm:flex-none" type="search" name="q" value="{{ request('q') }}" placeholder="Nom ou téléphone" aria-label="Rechercher un client">
         <button class="btn btn-line">Rechercher</button>
     </form>
 </div>
@@ -30,7 +30,32 @@
     @if ($customers->isEmpty())
         <p class="p-6 text-sm text-muted">{{ request('q') ? 'Aucun client trouvé.' : 'Aucun client pour l\'instant. Imprimez votre affiche QR code pour que vos clients créent leur carte.' }}</p>
     @else
-        <div class="overflow-x-auto">
+        {{-- Téléphone : une fiche par client --}}
+        <ul class="divide-y divide-line md:hidden">
+            @foreach ($customers as $c)
+                @php($ready = $c->rewardReady())
+                <li class="grid gap-3 p-4">
+                    <div class="flex items-start justify-between gap-3">
+                        <div class="min-w-0">
+                            <b class="block truncate text-navy">{{ $c->name }}@if ($c->has_push)<span class="ms-1" title="Notifications activées" aria-label="Notifications activées">🔔</span>@endif</b>
+                            <span class="block text-xs text-muted" dir="ltr">{{ $c->phone ? '+'.$c->phone : 'sans numéro' }}</span>
+                        </div>
+                        @if ($ready)
+                            <span class="pill shrink-0 bg-amber-100 text-amber-800">Cadeau prêt</span>
+                        @endif
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <div class="h-2 flex-1 rounded bg-soft"><div class="h-2 rounded {{ $ready ? 'bg-amber-500' : 'bg-brand' }}" style="width: {{ round($c->stamps / $shop->stamps_required * 100) }}%"></div></div>
+                        <b class="text-sm text-navy">{{ $c->stamps }}/{{ $shop->stamps_required }}</b>
+                    </div>
+                    <p class="text-xs text-muted">Dernier tampon : {{ $c->last_stamp_at ? $c->last_stamp_at->format('d/m/Y H:i') : '—' }} · Cadeaux reçus : {{ $c->rewards_redeemed }}</p>
+                    @include('partials.customer-actions', ['c' => $c, 'ready' => $ready])
+                </li>
+            @endforeach
+        </ul>
+
+        {{-- Écran large : tableau --}}
+        <div class="overflow-x-auto max-md:hidden">
             <table class="w-full text-sm">
                 <thead class="bg-soft text-muted"><tr>
                     <th class="px-5 py-2 text-start font-semibold">Client</th>
@@ -54,20 +79,7 @@
                         <td class="px-3 py-3 whitespace-nowrap">{{ $c->last_stamp_at ? $c->last_stamp_at->format('d/m/Y H:i') : '—' }}</td>
                         <td class="px-3 py-3">{{ $c->rewards_redeemed }}</td>
                         <td class="px-5 py-3">
-                            <div class="flex flex-wrap justify-end gap-2">
-                                @if ($ready)
-                                    <form method="post" action="{{ route('customers.redeem', $c) }}" data-confirm="Remettre le cadeau à {{ $c->name }} ? Sa carte repartira à zéro.">@csrf<button class="btn btn-sm">Remettre le cadeau</button></form>
-                                @else
-                                    <form method="post" action="{{ route('customers.stamp', $c) }}">@csrf<button class="btn btn-sm btn-line">+1 tampon</button></form>
-                                @endif
-                                @if ($c->has_push && $shop->canPush())
-                                    <a class="btn btn-sm btn-line" href="{{ route('notifications.index', ['to' => $c->id]) }}">Notifier</a>
-                                @endif
-                                @if ($shop->allows('relaunch') && $c->phone)
-                                    <form method="post" action="{{ route('customers.relaunch', $c) }}" target="_blank">@csrf<button class="btn btn-sm btn-line">Relancer</button></form>
-                                @endif
-                                <form method="post" action="{{ route('customers.destroy', $c) }}" data-confirm="Supprimer la carte de {{ $c->name }} et ses tampons ?">@csrf @method('delete')<button class="btn btn-sm btn-danger" aria-label="Supprimer {{ $c->name }}">Supprimer</button></form>
-                            </div>
+                            @include('partials.customer-actions', ['c' => $c, 'ready' => $ready, 'class' => 'justify-end'])
                         </td>
                     </tr>
                 @endforeach

@@ -14,11 +14,21 @@
 <body class="min-h-screen">
 @php($user = auth()->user())
 <div class="lg:flex">
-    <aside id="side" class="max-lg:hidden bg-navy text-white lg:fixed lg:inset-y-0 lg:w-64 flex flex-col">
+    <aside id="side" class="max-lg:hidden bg-navy text-white max-lg:fixed max-lg:inset-x-0 max-lg:top-16 max-lg:bottom-0 max-lg:z-50 max-lg:overflow-y-auto lg:fixed lg:inset-y-0 lg:w-64 flex flex-col">
         <div class="hidden lg:flex items-center gap-2 px-6 h-18 border-b border-white/10">
             <img src="{{ asset('img/logo-01-white.png') }}" alt="01" width="58" height="32" class="h-8 w-auto">
             <div class="leading-tight"><b class="block text-lg font-semibold text-[#6cc4f5]">Fidélité</b><span class="text-xs text-[#8ea3c4]">par {{ config('fidelite.vendor_name') }}</span></div>
         </div>
+        @isset($shop)
+            <div class="mx-4 mt-4 flex items-center gap-3 rounded-xl bg-white/5 p-3">
+                @if ($shop->logoUrl())
+                    <img src="{{ $shop->logoUrl() }}" alt="" class="h-10 w-auto max-w-28 shrink-0 rounded-lg bg-white object-contain p-1">
+                @else
+                    <span class="grid size-10 shrink-0 place-items-center rounded-lg text-lg font-extrabold" style="background: {{ $shop->color }}">{{ mb_substr($shop->name, 0, 1) }}</span>
+                @endif
+                <b class="min-w-0 truncate text-sm">{{ $shop->name }}</b>
+            </div>
+        @endisset
         <nav class="flex flex-col gap-1 p-4">
             @isset($shop)
                 <a href="{{ route('dashboard') }}" class="nav-link {{ request()->routeIs('dashboard') ? 'on' : '' }}">Tableau de bord</a>

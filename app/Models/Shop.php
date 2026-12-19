@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\HasTranslations;
+use App\Services\ImageService;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -187,6 +188,34 @@ class Shop extends Model
     public function logoUrl(): ?string
     {
         return $this->logo_path ? Storage::disk('public')->url($this->logo_path) : null;
+    }
+
+    /**
+     * Icône carrée du commerce (écran d'accueil, notifications, affiche).
+     * Les logos envoyés avant la création des icônes retombent sur le logo lui-même.
+     */
+    public function iconUrl(): ?string
+    {
+        if (! $this->logo_path) {
+            return null;
+        }
+        $icon = ImageService::iconPath($this->logo_path);
+
+        return Storage::disk('public')->exists($icon) ? Storage::disk('public')->url($icon) : $this->logoUrl();
+    }
+
+    /** Logo nettement plus large que haut (il contient en général déjà le nom du commerce). */
+    public function logoIsWide(): bool
+    {
+        if (! $this->logo_path) {
+            return false;
+        }
+
+        return once(function () {
+            $size = @getimagesize(Storage::disk('public')->path($this->logo_path));
+
+            return $size && $size[1] > 0 && $size[0] / $size[1] >= 1.8;
+        });
     }
 
     public function publicUrl(): string

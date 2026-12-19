@@ -13,7 +13,7 @@
 @elseif (! $shop->canPush())
     <section class="card mt-8 p-6"><p class="text-muted">Les notifications ne sont pas encore configurées sur le serveur. Contactez 01Solutions.</p></section>
 @else
-<div class="mt-8 grid gap-6 lg:grid-cols-[1fr_340px]">
+<div class="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-[1fr_340px]">
     <div class="grid content-start gap-6">
         <form method="post" action="{{ route('notifications.send') }}" class="card grid gap-4 p-6" @unless ($to) data-confirm="Envoyer ce message à {{ $subscribers }} client(s) ?" @endunless>
             @csrf
@@ -45,7 +45,22 @@
             @if ($messages->isEmpty())
                 <p class="p-6 text-sm text-muted">Aucune notification envoyée pour l'instant.</p>
             @else
-                <div class="mt-3 overflow-x-auto">
+                {{-- Téléphone : une fiche par envoi --}}
+                <ul class="mt-3 divide-y divide-line border-t border-line md:hidden">
+                    @foreach ($messages as $m)
+                        <li class="grid gap-1 px-5 py-4 text-sm">
+                            <div class="flex items-baseline justify-between gap-3">
+                                <b class="min-w-0 truncate text-navy">{{ $m->kind === 'all' ? 'Tous' : ($m->customer->name ?? 'Client supprimé') }}</b>
+                                <span class="shrink-0 text-xs text-muted">{{ $m->created_at->format('d/m H:i') }}</span>
+                            </div>
+                            <span class="text-xs text-muted">{{ $m->kindLabel() }} · reçu par {{ $m->sent }}</span>
+                            <p class="mt-1">{{ $m->body }}</p>
+                        </li>
+                    @endforeach
+                </ul>
+
+                {{-- Écran large : tableau --}}
+                <div class="mt-3 overflow-x-auto max-md:hidden">
                     <table class="w-full text-sm">
                         <thead class="bg-soft text-muted"><tr>
                             <th class="px-6 py-2 text-start font-semibold">Date</th>

@@ -3,7 +3,7 @@
 <h1 class="text-3xl font-extrabold text-navy">Ma carte de fidélité</h1>
 <p class="mt-1 text-muted">Ce que vos clients collectent, et comment vous tamponnez.</p>
 
-<div class="mt-8 grid gap-6 lg:grid-cols-[1fr_340px]">
+<div class="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-[1fr_340px]">
     <form method="post" action="{{ route('card.update') }}" class="grid content-start gap-6">
         @csrf @method('put')
         <section class="card grid gap-5 p-6">

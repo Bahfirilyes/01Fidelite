@@ -30,14 +30,14 @@
     </div>
 @endif
 
-<div class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+<div class="mt-8 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
     @foreach (array_filter([
         ['Tampons aujourd\'hui', $stats['stamps_today'], null],
         ['Clients', $stats['customers'], $stats['new_30'] ? '+'.$stats['new_30'].' en 30 jours' : null],
         $fullStats ? ['Clients actifs (30 j)', $stats['active_30'], null] : null,
         $fullStats ? ['Cadeaux remis (30 j)', $stats['rewards_30'], null] : ['Cadeaux à remettre', $stats['ready'], null],
     ]) as [$l, $v, $sub])
-        <div class="card p-5"><p class="text-sm text-muted">{{ $l }}</p><p class="mt-1 text-3xl font-extrabold text-navy">{{ $v }}</p>@if($sub)<p class="text-xs font-semibold text-emerald-700">{{ $sub }}</p>@endif</div>
+        <div class="card p-4 sm:p-5"><p class="text-xs text-muted sm:text-sm">{{ $l }}</p><p class="mt-1 text-2xl font-extrabold sm:text-3xl text-navy">{{ $v }}</p>@if($sub)<p class="text-xs font-semibold text-emerald-700">{{ $sub }}</p>@endif</div>
     @endforeach
 </div>
 

@@ -62,7 +62,7 @@ class Push
                     'title' => $title,
                     'body' => $body,
                     'url' => $customer->cardUrl(),
-                    'icon' => $shop->logoUrl() ?? asset('img/apple-touch-icon.png'),
+                    'icon' => $shop->iconUrl() ?? asset('img/apple-touch-icon.png'),
                     'tag' => 'fid-'.$shop->id,
                 ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
             );

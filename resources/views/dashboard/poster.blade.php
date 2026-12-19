@@ -2,7 +2,7 @@
 @section('content')
 <h1 class="text-3xl font-extrabold text-navy">Affiche QR code</h1>
 <p class="mt-1 text-muted">Posez-la sur le comptoir ou la vitrine : vos clients scannent et créent leur carte.</p>
-<div class="mt-8 grid gap-6 lg:grid-cols-[320px_1fr]">
+<div class="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-[320px_1fr]">
     <section class="card p-6 text-center">
         <div class="mx-auto w-56">{!! \App\Services\QrCode::svg($shop->publicUrl(), 240, 1) !!}</div>
         <p class="mt-3 break-all text-sm text-muted">{{ $shop->publicUrl() }}</p>

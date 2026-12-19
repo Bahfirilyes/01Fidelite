@@ -1,6 +1,13 @@
 @extends('card.layout')
+@if ($shop->logoUrl())
+    @section('hero_logo', '1')
+@endif
 @section('content')
     <section class="hero">
+        @if ($shop->logoUrl())
+            <img class="hero-logo {{ $shop->logoIsWide() ? 'wide' : '' }}" src="{{ $shop->logoUrl() }}" alt="{{ $shop->name }}">
+            @unless ($shop->logoIsWide())<p class="hero-name">{{ $shop->name }}</p>@endunless
+        @endif
         <p class="eyebrow">{{ __('card.join_title') }}</p>
         <div class="preview" aria-hidden="true">
             @for ($i = 1; $i <= $shop->stamps_required; $i++)

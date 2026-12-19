@@ -64,7 +64,7 @@ class SettingsController extends Controller
         }
 
         if ($request->hasFile('logo')) {
-            $values['logo_path'] = $images->store($request->file('logo'), "shops/{$shop->id}", 256, 256, $shop->logo_path);
+            $values['logo_path'] = $images->storeLogo($request->file('logo'), "shops/{$shop->id}", $shop->logo_path);
         } elseif ($request->boolean('remove_logo') && $shop->logo_path) {
             $images->delete($shop->logo_path);
             $values['logo_path'] = null;

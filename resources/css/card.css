@@ -14,9 +14,11 @@ a { color: inherit; }
 /* En-tête */
 .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
 .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; min-width: 0; }
-.logo { width: 44px; height: 44px; border-radius: 12px; object-fit: cover; flex: none; background: #fff; border: 1px solid var(--line); }
+.logo { width: 46px; height: 46px; border-radius: 12px; object-fit: contain; padding: 3px; flex: none; background: #fff; border: 1px solid var(--line); }
+.logo-wide { display: block; height: 46px; width: auto; max-width: min(220px, 58vw); object-fit: contain; object-position: left center; }
+[dir='rtl'] .logo-wide { object-position: right center; }
 .logo-txt { display: grid; place-items: center; background: var(--c); color: #fff; font-weight: 800; font-size: 20px; border: 0; }
-.name { font-weight: 800; font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.name { font-weight: 800; font-size: 16px; line-height: 1.25; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
 .langs { display: flex; gap: 4px; background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 3px; }
 .langs a { min-width: 34px; height: 30px; display: grid; place-items: center; border-radius: 7px; font-size: 13px; font-weight: 700; text-decoration: none; color: var(--muted); }
 .langs a.on { background: var(--ink); color: #fff; }
@@ -44,6 +46,9 @@ a { color: inherit; }
 
 /* Page d'inscription */
 .hero { text-align: center; padding: 8px 4px 18px; }
+.hero-logo { display: block; margin: 0 auto 14px; width: 112px; height: 112px; object-fit: contain; padding: 10px; border-radius: 26px; background: #fff; border: 1px solid var(--line); box-shadow: 0 10px 30px -18px rgba(13,27,51,.35); }
+.hero-logo.wide { width: auto; height: auto; max-width: min(300px, 80vw); max-height: 110px; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+.hero-name { margin: -4px 0 14px; font-size: 20px; font-weight: 800; }
 .hero h1 { margin: 0 0 6px; font-size: 24px; }
 .eyebrow { margin: 0 0 14px; font-size: 13px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--c); }
 .preview { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; max-width: 260px; margin: 0 auto 16px; }

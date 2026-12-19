@@ -8,8 +8,8 @@
     <meta name="theme-color" content="{{ $shop->color }}">
     <title>{{ $shop->name }} · {{ __('card.join_title') }}</title>
     @stack('head')
-    <link rel="icon" href="{{ $shop->logoUrl() ?? asset('img/favicon.png') }}">
-    <link rel="apple-touch-icon" href="{{ $shop->logoUrl() ?? asset('img/apple-touch-icon.png') }}">
+    <link rel="icon" href="{{ $shop->iconUrl() ?? asset('img/favicon.png') }}">
+    <link rel="apple-touch-icon" href="{{ $shop->iconUrl() ?? asset('img/apple-touch-icon.png') }}">
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link href="https://fonts.bunny.net/css?family=plus-jakarta-sans:400,600,700,800|cairo:400,600,700,800&display=swap" rel="stylesheet">
     @vite(['resources/css/card.css', 'resources/js/card.js'])
@@ -17,14 +17,23 @@
 <body style="--c: {{ $shop->color }}">
 <div class="wrap">
     <header class="top">
-        <a class="brand" href="{{ isset($customer) ? $customer->cardUrl() : $shop->publicUrl() }}">
-            @if ($shop->logoUrl())
-                <img class="logo" src="{{ $shop->logoUrl() }}" alt="">
-            @else
-                <span class="logo logo-txt" aria-hidden="true">{{ mb_substr($shop->name, 0, 1) }}</span>
-            @endif
-            <span class="name">{{ $shop->name }}</span>
-        </a>
+        @hasSection('hero_logo')
+            {{-- la page affiche déjà le logo en grand --}}
+            <span></span>
+        @elseif ($shop->logoIsWide())
+            <a class="brand" href="{{ isset($customer) ? $customer->cardUrl() : $shop->publicUrl() }}">
+                <img class="logo-wide" src="{{ $shop->logoUrl() }}" alt="{{ $shop->name }}">
+            </a>
+        @else
+            <a class="brand" href="{{ isset($customer) ? $customer->cardUrl() : $shop->publicUrl() }}">
+                @if ($shop->logoUrl())
+                    <img class="logo" src="{{ $shop->logoUrl() }}" alt="">
+                @else
+                    <span class="logo logo-txt" aria-hidden="true">{{ mb_substr($shop->name, 0, 1) }}</span>
+                @endif
+                <span class="name">{{ $shop->name }}</span>
+            </a>
+        @endif
         @if (count($shop->activeLocales()) > 1)
             <nav class="langs" aria-label="Langue">
                 @foreach ($shop->activeLocales() as $l)

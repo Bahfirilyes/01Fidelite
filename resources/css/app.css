@@ -16,6 +16,8 @@
 }
 
 @layer base {
+    /* Une grille sans colonnes explicites peut rétrécir (sinon débordement sur téléphone). */
+    .grid { grid-template-columns: minmax(0, 1fr); }
     html { -webkit-font-smoothing: antialiased; }
     body { @apply bg-soft text-ink; }
     [dir='rtl'] { font-family: 'Cairo', 'Plus Jakarta Sans', sans-serif; }

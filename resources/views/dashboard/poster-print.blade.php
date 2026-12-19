@@ -14,7 +14,8 @@
     * { box-sizing: border-box; }
     body { margin: 0; background: #e9edf2; font-family: 'Plus Jakarta Sans', sans-serif; color: #16233b; }
     .sheet { width: {{ $w }}; height: {{ $h }}; margin: 10mm auto; background: #fff; display: flex; flex-direction: column; align-items: center; text-align: center; padding: calc(16mm * {{ $k }}); --c: {{ $shop->color }}; border-top: calc(10mm * {{ $k }}) solid var(--c); }
-    .logo { width: calc(26mm * {{ $k }}); height: calc(26mm * {{ $k }}); border-radius: 22%; object-fit: cover; }
+    .logo { width: calc(26mm * {{ $k }}); height: calc(26mm * {{ $k }}); border-radius: 22%; object-fit: contain; }
+    .logo-wide { display: block; max-width: calc(110mm * {{ $k }}); max-height: calc(30mm * {{ $k }}); width: auto; height: auto; object-fit: contain; }
     .logo-txt { display: grid; place-items: center; background: var(--c); color: #fff; font-weight: 800; font-size: calc(40pt * {{ $k }}); }
     h1 { margin: calc(5mm * {{ $k }}) 0 0; font-size: calc(30pt * {{ $k }}); line-height: 1.1; }
     .ar { font-family: 'Cairo', sans-serif; direction: rtl; }
@@ -36,7 +37,7 @@
 <body>
 <div class="bar"><button onclick="window.print()">Imprimer</button></div>
 <div class="sheet">
-    @if ($shop->logoUrl())<img class="logo" src="{{ $shop->logoUrl() }}" alt="">@else<span class="logo logo-txt">{{ mb_substr($shop->name, 0, 1) }}</span>@endif
+    @if ($shop->logoIsWide())<img class="logo-wide" src="{{ $shop->logoUrl() }}" alt="">@elseif ($shop->logoUrl())<img class="logo" src="{{ $shop->logoUrl() }}" alt="">@else<span class="logo logo-txt">{{ mb_substr($shop->name, 0, 1) }}</span>@endif
     <h1>{{ $shop->name }}</h1>
     <p class="big">{{ $shop->stamps_required }} tampons = {{ $shop->tr('reward', 'fr', $loc) }}</p>
     <p class="big ar">{{ $shop->stamps_required }} طوابع = {{ $shop->tr('reward', 'ar', $loc) }}</p>
