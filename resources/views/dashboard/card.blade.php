@@ -15,6 +15,38 @@
                 </select>
                 <p class="hint">Conseil : 8 à 10 pour un café, 5 à 6 pour un coiffeur. Le dernier tampon est le cadeau.</p>
             </div>
+            <div>
+                <span class="label">Image dans les tampons</span>
+                <div class="grid grid-cols-4 gap-2 sm:grid-cols-7" role="radiogroup" aria-label="Image dans les tampons">
+                    @foreach (config('fidelite.stamp_icons') as $key => $ic)
+                        @php $noLogo = $key === 'logo' && ! $shop->logoUrl(); @endphp
+                        <label class="flex flex-col items-center gap-1.5 rounded-xl border-2 border-line p-2 text-center transition has-[:checked]:border-brand has-[:checked]:bg-brand/5 {{ $noLogo ? 'cursor-not-allowed opacity-50' : 'cursor-pointer hover:border-[#b8c6d8]' }}" @if ($noLogo) title="Ajoutez d'abord votre logo dans Paramètres" @endif>
+                            <input type="radio" name="stamp_icon" value="{{ $key }}" class="sr-only" data-stamp-icon @checked(old('stamp_icon', $shop->stampIcon()) === $key) @disabled($noLogo)>
+                            <span class="grid size-11 place-items-center overflow-hidden rounded-full text-white" style="background: {{ $shop->color }}">
+                                @if ($key === 'logo' && $shop->logoUrl())
+                                    <img src="{{ $shop->logoUrl() }}" alt="" class="size-full bg-white object-contain p-1">
+                                @else
+                                    <svg viewBox="0 0 24 24" class="size-6 fill-none stroke-current" stroke-width="{{ $key === 'check' ? 2.6 : 2 }}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ $ic['path'] ?? config('fidelite.stamp_icons.check.path') }}"/></svg>
+                                @endif
+                            </span>
+                            <span class="text-[11px] font-semibold leading-tight text-navy">{{ $ic['name'] }}</span>
+                        </label>
+                    @endforeach
+                </div>
+                @if (! $shop->logoUrl())<p class="hint">« Votre logo » est disponible après l'ajout de votre logo dans <a class="font-semibold text-brand underline" href="{{ route('settings.edit') }}">Paramètres</a>.</p>@endif
+                @error('stamp_icon')<p class="error">{{ $message }}</p>@enderror
+            </div>
+            <div>
+                <span class="label">Aperçu</span>
+                <div class="max-w-sm rounded-2xl p-4 text-white" style="--shop: {{ $shop->color }}; background: linear-gradient(150deg, {{ $shop->color }}, color-mix(in srgb, {{ $shop->color }} 60%, #000))">
+                    <div class="grid gap-2" data-stamp-preview style="grid-template-columns: repeat(5, minmax(0, 1fr))"></div>
+                    <p class="mt-3 text-xs opacity-85" data-stamp-preview-text></p>
+                </div>
+                <template id="stamp-gift"><svg viewBox="0 0 24 24" class="size-[58%] fill-none stroke-current" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12v9H4v-9M2 7h20v5H2zM12 21V7M12 7H7.5a2.5 2.5 0 1 1 0-5C11 2 12 7 12 7zM12 7h4.5a2.5 2.5 0 1 0 0-5C13 2 12 7 12 7z"/></svg></template>
+                @foreach (config('fidelite.stamp_icons') as $key => $ic)
+                    <template id="stamp-{{ $key }}">@if ($key === 'logo' && $shop->logoUrl())<img src="{{ $shop->logoUrl() }}" alt="" class="size-[74%] rounded-full object-contain">@else<svg viewBox="0 0 24 24" class="size-[55%] fill-none stroke-current" stroke-width="{{ $key === 'check' ? 2.6 : 2 }}" stroke-linecap="round" stroke-linejoin="round"><path d="{{ $ic['path'] ?? config('fidelite.stamp_icons.check.path') }}"/></svg>@endif</template>
+                @endforeach
+            </div>
             @include('partials.tr-fields', ['field' => 'reward', 'label' => 'Cadeau offert (ex. : un café offert, -50 % sur la coupe)', 'values' => $shop->reward ?? [], 'required' => true, 'max' => 80])
             <label class="flex items-start gap-2"><input type="hidden" name="welcome_stamp" value="0"><input type="checkbox" name="welcome_stamp" value="1" class="check mt-0.5" @checked(old('welcome_stamp', $shop->welcome_stamp))>
                 <span><b class="text-navy">Premier tampon offert</b><span class="block text-sm text-muted">Le client reçoit un tampon dès la création de sa carte : il a envie de revenir.</span></span></label>

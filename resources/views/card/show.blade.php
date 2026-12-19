@@ -9,6 +9,7 @@
         $required = $shop->stamps_required;
         $ready = $customer->rewardReady();
         $reward = $shop->tr('reward', app()->getLocale(), $shop->activeDefaultLocale());
+        $icon = $shop->stampIcon();
     @endphp
 
     <section class="loyalty {{ $ready ? 'is-ready' : '' }} {{ session('celebrate') ? 'celebrate-'.session('celebrate') : '' }}">
@@ -18,11 +19,11 @@
         </div>
         <ol class="stamps" style="--cols: {{ $required <= 6 ? $required : ($required % 4 === 0 && $required < 10 ? 4 : 5) }}">
             @for ($i = 1; $i <= $required; $i++)
-                <li class="stamp {{ $i <= $customer->stamps ? 'on' : '' }} {{ $i === $required ? 'gift' : '' }} {{ session('celebrate') && $i === $customer->stamps ? 'new' : '' }}">
+                <li class="stamp icon-{{ $icon }} {{ $i <= $customer->stamps ? 'on' : '' }} {{ $i === $required ? 'gift' : '' }} {{ session('celebrate') && $i === $customer->stamps ? 'new' : '' }}">
                     @if ($i === $required)
                         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12v9H4v-9M2 7h20v5H2zM12 21V7M12 7H7.5a2.5 2.5 0 1 1 0-5C11 2 12 7 12 7zM12 7h4.5a2.5 2.5 0 1 0 0-5C13 2 12 7 12 7z"/></svg>
                     @elseif ($i <= $customer->stamps)
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+                        @include('partials.stamp-icon', ['icon' => $icon])
                     @else
                         <span>{{ $i }}</span>
                     @endif

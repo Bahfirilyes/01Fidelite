@@ -23,6 +23,27 @@ return [
     ],
 
     /*
+     * Image affichée dans les tampons obtenus (le dernier tampon reste le cadeau).
+     * path = tracé SVG 24×24 au trait ; « logo » = logo du commerce.
+     * activities = activités pour lesquelles l'image est proposée par défaut à l'inscription.
+     */
+    'stamp_icons' => [
+        'check' => ['name' => 'Coche', 'path' => 'M5 12.5l4.5 4.5L19 7.5'],
+        'logo' => ['name' => 'Votre logo', 'path' => null],
+        'coffee' => ['name' => 'Café', 'path' => 'M17 8h1a4 4 0 1 1 0 8h-1M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V8zM6 2v3M10 2v3M14 2v3', 'activities' => ['cafe']],
+        'burger' => ['name' => 'Burger', 'path' => 'M4 11c0-4 3.6-7 8-7s8 3 8 7H4zM3 14.5h18M5 18h14a2 2 0 0 1-2 2.5H7A2 2 0 0 1 5 18z', 'activities' => ['restaurant']],
+        'pizza' => ['name' => 'Pizza', 'path' => 'M12 3 3 19.5a16 16 0 0 0 18 0L12 3zM9 13h.01M14 15h.01M12 9.5h.01'],
+        'cake' => ['name' => 'Gâteau', 'path' => 'M20 21v-8a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8M4 16s.5-1 2-1 2.5 2 4 2 2.5-2 4-2 2.5 2 4 2 2-1 2-1M2 21h20M7 8v3M12 8v3M17 8v3M7 4h.01M12 4h.01M17 4h.01', 'activities' => ['patisserie']],
+        'scissors' => ['name' => 'Ciseaux', 'path' => 'M9 6a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12', 'activities' => ['coiffeur']],
+        'sparkle' => ['name' => 'Éclat', 'path' => 'M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3zM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15z', 'activities' => ['beaute', 'parfumerie', 'hammam']],
+        'heart' => ['name' => 'Cœur', 'path' => 'M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7 7-7z'],
+        'star' => ['name' => 'Étoile', 'path' => 'M12 2.5l2.9 5.9 6.6 1-4.8 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5-4.8-4.6 6.6-1L12 2.5z'],
+        'bag' => ['name' => 'Sac', 'path' => 'M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4H6zM3 6h18M16 10a4 4 0 0 1-8 0', 'activities' => ['epicerie', 'boucherie', 'telephonie']],
+        'dumbbell' => ['name' => 'Haltère', 'path' => 'M6.5 6.5v11M17.5 6.5v11M3 9.5v5M21 9.5v5M6.5 12h11', 'activities' => ['sport']],
+        'shirt' => ['name' => 'Vêtement', 'path' => 'M20.4 3.5 16 2a4 4 0 0 1-8 0L3.6 3.5a2 2 0 0 0-1.3 2.2l.6 3.5a1 1 0 0 0 1 .8H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.1a1 1 0 0 0 1-.8l.6-3.5a2 2 0 0 0-1.3-2.2z', 'activities' => ['pressing']],
+    ],
+
+    /*
      * Thèmes de la page client (carte de fidélité) : nom, description, polices
      * Bunny Fonts (latin / arabe) et couleurs d'aperçu (fond, carte, texte).
      * La couleur du commerce reste l'accent de chaque thème. CSS : resources/css/card-themes.css

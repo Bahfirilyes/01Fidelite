@@ -17,7 +17,7 @@ class Shop extends Model
     public const METHODS = ['code', 'scan', 'both'];
 
     protected $fillable = [
-        'name', 'slug', 'activity', 'phone', 'whatsapp', 'address', 'wilaya', 'logo_path', 'color', 'theme',
+        'name', 'slug', 'activity', 'phone', 'whatsapp', 'address', 'wilaya', 'logo_path', 'color', 'theme', 'stamp_icon',
         'locales', 'default_locale', 'stamps_required', 'reward', 'stamp_method', 'stamp_code',
         'cooldown_minutes', 'welcome_stamp', 'push_auto', 'google_review_url', 'instagram', 'facebook', 'tiktok', 'website',
         'plan', 'expires_at', 'is_active',
@@ -116,6 +116,29 @@ class Shop extends Model
     public function allows(string $feature): bool
     {
         return (bool) ($this->planConfig()[$feature] ?? false);
+    }
+
+    /** Image des tampons : celle choisie, ou la coche si elle n'existe plus ou si le logo a été retiré. */
+    public function stampIcon(): string
+    {
+        $icon = $this->stamp_icon;
+        if (! isset(config('fidelite.stamp_icons')[$icon]) || ($icon === 'logo' && ! $this->logo_path)) {
+            return 'check';
+        }
+
+        return $icon;
+    }
+
+    /** Image proposée par défaut selon l'activité du commerce. */
+    public static function defaultStampIcon(?string $activity): string
+    {
+        foreach (config('fidelite.stamp_icons') as $key => $icon) {
+            if ($activity && in_array($activity, $icon['activities'] ?? [], true)) {
+                return $key;
+            }
+        }
+
+        return 'check';
     }
 
     /** Le thème fait-il partie de la formule ? (themes null = tous) */

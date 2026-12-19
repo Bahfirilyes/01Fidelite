@@ -35,3 +35,36 @@ document.addEventListener('click', async (e) => {
 const counted = (el) => { const out = document.querySelector(el.dataset.count); if (out) out.textContent = `${el.value.length} / ${el.maxLength}`; };
 document.querySelectorAll('[data-count]').forEach(counted);
 document.addEventListener('input', (e) => { if (e.target.matches('[data-count]')) counted(e.target); });
+
+// Aperçu de la carte dans « Ma carte de fidélité » : nombre de tampons + image choisie
+const stampPreview = document.querySelector('[data-stamp-preview]');
+if (stampPreview) {
+    const count = document.getElementById('stamps_required');
+    const render = () => {
+        const n = Number(count.value);
+        const icon = document.querySelector('[data-stamp-icon]:checked')?.value || 'check';
+        const done = Math.max(1, Math.round((n - 1) * 0.6));
+        stampPreview.style.gridTemplateColumns = `repeat(${n <= 6 ? n : (n % 4 === 0 && n < 10 ? 4 : 5)}, minmax(0, 1fr))`;
+        stampPreview.replaceChildren(...Array.from({ length: n }, (_, k) => {
+            const i = k + 1;
+            const el = document.createElement('span');
+            el.className = 'grid aspect-square place-items-center overflow-hidden rounded-full text-xs font-bold';
+            if (i === n) {
+                el.classList.add('border-2', 'border-white/60');
+                el.append(document.getElementById('stamp-gift').content.cloneNode(true));
+            } else if (i <= done) {
+                el.classList.add('bg-white', 'shadow');
+                el.style.color = 'var(--shop)';
+                el.append(document.getElementById(`stamp-${icon}`).content.cloneNode(true));
+            } else {
+                el.classList.add('border-2', 'border-dashed', 'border-white/55', 'text-white/75');
+                el.textContent = i;
+            }
+            return el;
+        }));
+        stampPreview.nextElementSibling.textContent = `${done} / ${n} tampons · le ${n}e tampon est le cadeau`;
+    };
+    count.addEventListener('change', render);
+    document.querySelectorAll('[data-stamp-icon]').forEach((r) => r.addEventListener('change', render));
+    render();
+}

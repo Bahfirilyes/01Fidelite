@@ -76,6 +76,9 @@ a { color: inherit; }
 .stamps { list-style: none; margin: 0 0 16px; padding: 0; display: grid; grid-template-columns: repeat(var(--cols, 5), 1fr); gap: 10px; position: relative; z-index: 1; }
 .stamp { aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; border: 2px dashed rgba(255,255,255,.55); font-weight: 700; font-size: 14px; color: rgba(255,255,255,.75); }
 .stamp svg { width: 58%; height: 58%; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.stamp:not(.icon-check):not(.gift) svg { stroke-width: 2; width: 54%; height: 54%; }
+.stamp-logo { width: 74%; height: 74%; object-fit: contain; border-radius: 50%; }
+.stamp.icon-logo.on:not(.gift) { padding: 0; overflow: hidden; }
 .stamp.on { background: #fff; border: 0; color: var(--c); box-shadow: 0 4px 10px -4px rgba(0,0,0,.35); }
 .stamp.gift { border-style: solid; }
 .stamp.gift svg { stroke-width: 1.9; }

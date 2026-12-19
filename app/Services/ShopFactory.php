@@ -26,6 +26,7 @@ class ShopFactory
                 'name' => $data['shop'],
                 'slug' => Shop::uniqueSlug($data['shop']),
                 'activity' => $data['activity'] ?? null,
+                'stamp_icon' => Shop::defaultStampIcon($data['activity'] ?? null),
                 'whatsapp' => WhatsApp::normalize($data['whatsapp'] ?? null),
                 'phone' => $data['whatsapp'] ?? null,
                 'locales' => ['fr', 'ar'],

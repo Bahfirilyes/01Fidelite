@@ -23,6 +23,10 @@ Une solution 01Solutions — administrée depuis l'admin central (`/var/www/html
 
 Essai : formule Pro pendant `trial_days`. **À l'échéance, le commerce repasse en Gratuit** (`fallback_plan`) : les cartes restent valables.
 
+## Tampons
+- Nombre de tampons pour le cadeau : 3 à 20 (*Ma carte de fidélité*), le dernier est le cadeau.
+- Image des tampons obtenus : 13 choix (`config/fidelite.php` → `stamp_icons`), dont le logo du commerce. À l'inscription, l'image est choisie selon l'activité (café → tasse, coiffeur → ciseaux…).
+
 ## Thèmes de la page client
 7 thèmes : Classique, Minimal, Nuit, Kraft, Pop, Élégant, Aurore. La couleur du commerce sert d'accent dans chacun.
 - Liste, descriptions et polices : `config/fidelite.php` → `themes` ; styles : `resources/css/card-themes.css` (`body.t-<clé>`).
