@@ -1,0 +1,43 @@
+@extends('layouts.auth')
+@section('title', 'Créer un compte')
+@section('content')
+    <h2 class="text-3xl font-extrabold text-navy">Créer votre carte de fidélité</h2>
+    <p class="mt-2 text-muted">{{ config('fidelite.trial_days') }} jours de formule Pro offerts, puis formule gratuite si vous ne continuez pas. Sans engagement.</p>
+
+    <form method="post" action="{{ route('register') }}" class="mt-8 grid gap-5">
+        @csrf
+        @foreach ([
+            ['shop', 'Nom du commerce', 'text', 'organization'],
+            ['name', 'Votre nom', 'text', 'name'],
+            ['whatsapp', 'Numéro WhatsApp', 'tel', 'tel'],
+            ['email', 'E-mail', 'email', 'email'],
+        ] as [$f, $label, $type, $ac])
+            <div>
+                <label class="label" for="{{ $f }}">{{ $label }}</label>
+                <input class="input" id="{{ $f }}" name="{{ $f }}" type="{{ $type }}" value="{{ old($f) }}" required autocomplete="{{ $ac }}">
+                @error($f)<p class="error">{{ $message }}</p>@enderror
+            </div>
+        @endforeach
+        <div>
+            <label class="label" for="activity">Activité</label>
+            <select class="input" id="activity" name="activity">
+                <option value="">Choisir…</option>
+                @foreach (config('fidelite.activities') as $k => $v)<option value="{{ $k }}" @selected(old('activity') === $k)>{{ $v }}</option>@endforeach
+            </select>
+            @error('activity')<p class="error">{{ $message }}</p>@enderror
+        </div>
+        <div class="grid sm:grid-cols-2 gap-4">
+            <div>
+                <label class="label" for="password">Mot de passe</label>
+                <input class="input" id="password" name="password" type="password" required autocomplete="new-password">
+            </div>
+            <div>
+                <label class="label" for="password_confirmation">Confirmation</label>
+                <input class="input" id="password_confirmation" name="password_confirmation" type="password" required autocomplete="new-password">
+            </div>
+            @error('password')<p class="error sm:col-span-2">{{ $message }}</p>@enderror
+        </div>
+        <button class="btn w-full">Créer mon compte</button>
+    </form>
+    <p class="mt-8 text-sm text-muted">Déjà inscrit ? <a class="font-bold text-brand" href="{{ route('login') }}">Se connecter</a></p>
+@endsection

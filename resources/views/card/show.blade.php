@@ -1,0 +1,125 @@
+@extends('card.layout')
+@push('head')
+    <link rel="manifest" href="{{ route('card.manifest', [$shop->slug, $customer->token]) }}">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="{{ $shop->name }}">
+@endpush
+@section('content')
+    @php
+        $required = $shop->stamps_required;
+        $ready = $customer->rewardReady();
+        $reward = $shop->tr('reward', app()->getLocale(), $shop->activeDefaultLocale());
+    @endphp
+
+    <section class="loyalty {{ $ready ? 'is-ready' : '' }} {{ session('celebrate') ? 'celebrate-'.session('celebrate') : '' }}">
+        <div class="loyalty-head">
+            <span>{{ __('card.hello', ['name' => $customer->name]) }}</span>
+            <b>{{ __('card.stamps_count', ['n' => $customer->stamps, 'total' => $required]) }}</b>
+        </div>
+        <ol class="stamps" style="--cols: {{ $required <= 6 ? $required : ($required % 4 === 0 && $required < 10 ? 4 : 5) }}">
+            @for ($i = 1; $i <= $required; $i++)
+                <li class="stamp {{ $i <= $customer->stamps ? 'on' : '' }} {{ $i === $required ? 'gift' : '' }} {{ session('celebrate') && $i === $customer->stamps ? 'new' : '' }}">
+                    @if ($i === $required)
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12v9H4v-9M2 7h20v5H2zM12 21V7M12 7H7.5a2.5 2.5 0 1 1 0-5C11 2 12 7 12 7zM12 7h4.5a2.5 2.5 0 1 0 0-5C13 2 12 7 12 7z"/></svg>
+                    @elseif ($i <= $customer->stamps)
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+                    @else
+                        <span>{{ $i }}</span>
+                    @endif
+                    <span class="sr">{{ $i <= $customer->stamps ? '✓' : '' }}</span>
+                </li>
+            @endfor
+        </ol>
+        <div class="reward">
+            <small>{{ __('card.your_reward') }}</small>
+            <b>{{ $reward }}</b>
+        </div>
+    </section>
+
+    @if ($ready)
+        <div class="ready">
+            <b>{{ __('card.reward_ready_title') }}</b>
+            <span>{{ __('card.reward_ready_text') }}</span>
+        </div>
+    @else
+        <p class="center left">{{ trans_choice('card.stamps_left', $customer->stampsLeft(), ['n' => $customer->stampsLeft()]) }}</p>
+    @endif
+
+    @if ($shop->acceptsCode())
+        @if (! $ready && $nextAt)
+            <p class="flash info">{{ __('card.next_stamp', ['time' => $nextAt->format('H:i')]) }}</p>
+        @else
+            <button type="button" class="btn big" data-open="#code-dialog" @disabled($lockedFor > 0)>{{ $ready ? __('card.get_reward') : __('card.stamp_btn') }}</button>
+            <p class="hint center">{{ __('card.stamp_hint') }}</p>
+        @endif
+
+        <dialog id="code-dialog" class="dialog">
+            <form method="post" action="{{ $ready ? route('card.redeem', [$shop->slug, $customer->token]) : route('card.stamp', [$shop->slug, $customer->token]) }}">
+                @csrf
+                <label for="code">{{ __('card.code_label') }}</label>
+                <input id="code" name="code" class="code" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" required dir="ltr" data-autosubmit>
+                <div class="pad" dir="ltr">
+                    @foreach ([1, 2, 3, 4, 5, 6, 7, 8, 9, '', 0, '⌫'] as $k)
+                        @if ($k === '')<span></span>@else<button type="button" data-key="{{ $k }}">{{ $k }}</button>@endif
+                    @endforeach
+                </div>
+                <div class="row">
+                    <button type="button" class="btn ghost" data-close>{{ __('card.cancel') }}</button>
+                    <button class="btn">{{ __('card.validate') }}</button>
+                </div>
+            </form>
+        </dialog>
+    @endif
+
+    @if ($shop->acceptsScan())
+        <section class="scan">
+            <h2>{{ $shop->acceptsCode() ? __('card.scan_title') : ($ready ? __('card.get_reward') : __('card.stamp_btn')) }}</h2>
+            <div class="qr">{!! \App\Services\QrCode::svg($customer->scanUrl(), 220, 1) !!}</div>
+            <p class="hint">{{ __('card.scan_hint') }}</p>
+            @if (! $shop->acceptsCode() && ! $ready && $nextAt)<p class="hint">{{ __('card.next_stamp', ['time' => $nextAt->format('H:i')]) }}</p>@endif
+        </section>
+    @endif
+
+    @if ($links = $shop->links())
+        <section class="links">
+            @isset($links['google'])<a class="btn ghost" href="{{ $links['google'] }}" target="_blank" rel="noopener">★ {{ __('card.review') }}</a>@endisset
+            @php($social = array_intersect_key($links, array_flip(['instagram', 'facebook', 'tiktok', 'website'])))
+            @if ($social)
+                <p class="muted">{{ __('card.follow') }}</p>
+                <div class="social">
+                    @foreach ($social as $k => $url)
+                        <a href="{{ $url }}" target="_blank" rel="noopener">{{ $k === 'website' ? __('card.website') : ucfirst($k) }}</a>
+                    @endforeach
+                </div>
+            @endif
+        </section>
+    @endif
+
+    @if ($shop->canPush())
+        <section class="push" data-push hidden
+                 data-key="{{ config('fidelite.push.public_key') }}" data-sw="{{ asset('sw.js') }}"
+                 data-url="{{ route('card.push', [$shop->slug, $customer->token]) }}" data-csrf="{{ csrf_token() }}"
+                 data-welcome="{{ __('card.push_welcome', ['shop' => $shop->name]) }}" data-title="{{ $shop->name }}">
+            <div class="push-state" data-state="off">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+                <div><b>{{ __('card.push_title') }}</b><span>{{ __('card.push_text') }}</span></div>
+                <button type="button" class="btn ghost" data-push-on>{{ __('card.push_enable') }}</button>
+            </div>
+            <p class="push-state push-ok" data-state="on" hidden>🔔 {{ __('card.push_on') }} · <button type="button" class="linkish" data-push-off>{{ __('card.push_disable') }}</button></p>
+            <p class="push-state hint" data-state="ios" hidden>{{ __('card.push_ios') }}</p>
+            <p class="push-state hint" data-state="denied" hidden>{{ __('card.push_denied') }}</p>
+        </section>
+    @endif
+
+    <details class="home-tip">
+        <summary>{{ __('card.add_home') }}</summary>
+        <p>{{ __('card.add_home_ios') }}</p>
+        <p>{{ __('card.add_home_android') }}</p>
+    </details>
+
+    <footer class="meta">
+        <span>{{ __('card.member_since', ['date' => $customer->created_at->format('d/m/Y')]) }}</span>
+        <span>{{ trans_choice('card.rewards_count', $customer->rewards_redeemed, ['n' => $customer->rewards_redeemed]) }}</span>
+        <a href="{{ route('card.recover', $shop->slug) }}">{{ __('card.not_you') }}</a>
+    </footer>
+@endsection

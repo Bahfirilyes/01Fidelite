@@ -1,0 +1,208 @@
+<?php
+
+namespace App\Models;
+
+use App\Models\Concerns\HasTranslations;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+
+class Shop extends Model
+{
+    use HasTranslations;
+
+    public const METHODS = ['code', 'scan', 'both'];
+
+    protected $fillable = [
+        'name', 'slug', 'activity', 'phone', 'whatsapp', 'address', 'wilaya', 'logo_path', 'color',
+        'locales', 'default_locale', 'stamps_required', 'reward', 'stamp_method', 'stamp_code',
+        'cooldown_minutes', 'welcome_stamp', 'push_auto', 'google_review_url', 'instagram', 'facebook', 'tiktok', 'website',
+        'plan', 'expires_at', 'is_active',
+    ];
+
+    protected $hidden = ['stamp_code'];
+
+    protected function casts(): array
+    {
+        return [
+            'locales' => 'array',
+            'reward' => 'array',
+            'stamp_code' => 'encrypted',
+            'welcome_stamp' => 'boolean',
+            'push_auto' => 'boolean',
+            'is_active' => 'boolean',
+            'expires_at' => 'date',
+            'stamps_required' => 'integer',
+            'cooldown_minutes' => 'integer',
+        ];
+    }
+
+    public function owner(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'user_id');
+    }
+
+    public function customers(): HasMany
+    {
+        return $this->hasMany(Customer::class);
+    }
+
+    public function pushMessages(): HasMany
+    {
+        return $this->hasMany(PushMessage::class);
+    }
+
+    /** Notifications possibles : incluses dans la formule et clés configurées sur le serveur. */
+    public function canPush(): bool
+    {
+        return $this->allows('push') && \App\Services\Push::configured();
+    }
+
+    public function events(): HasMany
+    {
+        return $this->hasMany(StampEvent::class);
+    }
+
+    /** La carte client est-elle utilisable ? (suspendu = non ; expiré = oui, en formule gratuite) */
+    public function isOnline(): bool
+    {
+        return $this->is_active;
+    }
+
+    /** Jours restants avant l'échéance (0 = dernier jour, négatif = expiré, null = sans limite). */
+    public function daysLeft(): ?int
+    {
+        return $this->expires_at === null ? null : (int) now()->startOfDay()->diffInDays($this->expires_at->copy()->startOfDay(), false);
+    }
+
+    public function expiresSoon(): bool
+    {
+        $d = $this->daysLeft();
+
+        return $d !== null && $d >= 0 && $d <= config('fidelite.expiring_days', 7);
+    }
+
+    public function isExpired(): bool
+    {
+        return $this->expires_at !== null && $this->expires_at->endOfDay()->isPast();
+    }
+
+    /* ---------- Formule ---------- */
+
+    /** Formule réellement appliquée : la formule gratuite après l'échéance. */
+    public function activePlan(): string
+    {
+        $plans = config('fidelite.plans');
+        $fallback = config('fidelite.fallback_plan', 'gratuit');
+        $plan = $this->isExpired() ? $fallback : $this->plan;
+
+        return isset($plans[$plan]) ? $plan : array_key_first($plans);
+    }
+
+    public function planConfig(): array
+    {
+        return config('fidelite.plans')[$this->activePlan()];
+    }
+
+    public function planName(): string
+    {
+        return $this->planConfig()['name'];
+    }
+
+    /** Option incluse dans la formule (stats, relaunch, links, branding). */
+    public function allows(string $feature): bool
+    {
+        return (bool) ($this->planConfig()[$feature] ?? false);
+    }
+
+    /** Limite de la formule ; null = illimité. */
+    public function limit(string $key): ?int
+    {
+        return $this->planConfig()[$key] ?? null;
+    }
+
+    /** Peut-on inscrire un nouveau client ? */
+    public function acceptsNewCustomers(): bool
+    {
+        $max = $this->limit('max_customers');
+
+        return $max === null || $this->customers()->count() < $max;
+    }
+
+    public function planLocales(): array
+    {
+        return $this->planConfig()['locales'] ?? array_keys(config('fidelite.locales'));
+    }
+
+    /** Langues réellement proposées sur la carte (choix du commerce ∩ formule). */
+    public function activeLocales(): array
+    {
+        $active = array_values(array_intersect($this->locales ?: [], $this->planLocales()));
+
+        return $active ?: [in_array($this->default_locale, $this->planLocales(), true) ? $this->default_locale : $this->planLocales()[0]];
+    }
+
+    public function activeDefaultLocale(): string
+    {
+        $active = $this->activeLocales();
+
+        return in_array($this->default_locale, $active, true) ? $this->default_locale : $active[0];
+    }
+
+    /* ---------- Carte ---------- */
+
+    public function acceptsCode(): bool
+    {
+        return in_array($this->stamp_method, ['code', 'both'], true);
+    }
+
+    public function acceptsScan(): bool
+    {
+        return in_array($this->stamp_method, ['scan', 'both'], true);
+    }
+
+    public static function newCode(): string
+    {
+        return str_pad((string) random_int(0, 9999), 4, '0', STR_PAD_LEFT);
+    }
+
+    /** Liens affichés sur la carte (vides si non inclus dans la formule). */
+    public function links(): array
+    {
+        if (! $this->allows('links')) {
+            return [];
+        }
+
+        return array_filter([
+            'google' => $this->google_review_url,
+            'instagram' => $this->instagram,
+            'facebook' => $this->facebook,
+            'tiktok' => $this->tiktok,
+            'website' => $this->website,
+        ]);
+    }
+
+    public function logoUrl(): ?string
+    {
+        return $this->logo_path ? Storage::disk('public')->url($this->logo_path) : null;
+    }
+
+    public function publicUrl(): string
+    {
+        return route('card.join', $this->slug);
+    }
+
+    public static function uniqueSlug(string $name, ?int $ignoreId = null): string
+    {
+        $base = Str::slug($name) ?: 'commerce';
+        $slug = $base;
+        $i = 2;
+        while (static::where('slug', $slug)->when($ignoreId, fn ($q) => $q->where('id', '!=', $ignoreId))->exists()) {
+            $slug = $base.'-'.$i++;
+        }
+
+        return $slug;
+    }
+}

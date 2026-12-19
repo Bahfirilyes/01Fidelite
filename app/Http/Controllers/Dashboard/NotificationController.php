@@ -1,0 +1,97 @@
+<?php
+
+namespace App\Http\Controllers\Dashboard;
+
+use App\Http\Controllers\Controller;
+use App\Models\Customer;
+use App\Services\Push;
+use Illuminate\Http\Request;
+
+/** Notifications sur le téléphone des clients : message à tous, à un client, rappels automatiques. */
+class NotificationController extends Controller
+{
+    private const PER_CUSTOMER_PER_DAY = 2;
+
+    public function index(Request $request)
+    {
+        $shop = $request->attributes->get('shop');
+        $subscribed = $shop->customers()->whereHas('pushSubscriptions');
+        $to = $request->filled('to') ? (clone $subscribed)->find($request->integer('to')) : null;
+
+        return view('dashboard.notifications', [
+            'subscribers' => (clone $subscribed)->count(),
+            'customersCount' => $shop->customers()->count(),
+            'to' => $to,
+            'broadcastsLeft' => $this->broadcastsLeft($shop),
+            'messages' => $shop->pushMessages()->with('customer:id,name')->latest('id')->limit(30)->get(),
+            'lastRun' => cache('fidelite.push.last_run'),
+            'examples' => $this->examples($shop),
+        ]);
+    }
+
+    public function send(Request $request)
+    {
+        $shop = $request->attributes->get('shop');
+        abort_unless($shop->canPush(), 403);
+        $data = $request->validate([
+            'body' => ['required', 'string', 'max:160'],
+            'to' => ['nullable', 'integer'],
+        ], [], ['body' => 'message']);
+        $body = trim($data['body']);
+
+        if (! empty($data['to'])) {
+            $customer = $shop->customers()->whereHas('pushSubscriptions')->findOrFail($data['to'])->setRelation('shop', $shop);
+            $today = $shop->pushMessages()->where('customer_id', $customer->id)->where('kind', 'one')->where('created_at', '>=', today())->count();
+            if ($today >= self::PER_CUSTOMER_PER_DAY) {
+                return back()->withInput()->with('error', "Vous avez déjà envoyé ".self::PER_CUSTOMER_PER_DAY." messages à {$customer->name} aujourd'hui.");
+            }
+            $sent = Push::send($customer, $shop->name, $body);
+            $shop->pushMessages()->create(['customer_id' => $customer->id, 'kind' => 'one', 'title' => $shop->name, 'body' => $body, 'sent' => $sent]);
+
+            return $sent
+                ? redirect()->route('notifications.index')->with('status', "Message envoyé à {$customer->name}.")
+                : redirect()->route('notifications.index')->with('error', "{$customer->name} n'a pas pu être joint : ses notifications sont peut-être désactivées.");
+        }
+
+        if ($this->broadcastsLeft($shop) <= 0) {
+            return back()->withInput()->with('error', 'Vous avez déjà envoyé votre message du jour à tous les clients. Réessayez demain.');
+        }
+        $customers = $shop->customers()->whereHas('pushSubscriptions')->get()->each->setRelation('shop', $shop);
+        if ($customers->isEmpty()) {
+            return back()->withInput()->with('error', 'Aucun client n\'a encore activé les notifications.');
+        }
+        $sent = Push::send($customers, $shop->name, $body);
+        $shop->pushMessages()->create(['kind' => 'all', 'title' => $shop->name, 'body' => $body, 'sent' => $sent]);
+
+        return redirect()->route('notifications.index')->with('status', "Message envoyé : {$sent} client(s) l'ont reçu.");
+    }
+
+    public function auto(Request $request)
+    {
+        $shop = $request->attributes->get('shop');
+        abort_unless($shop->allows('push'), 403);
+        $shop->update(['push_auto' => $request->boolean('push_auto')]);
+
+        return back()->with('status', $shop->push_auto ? 'Rappels automatiques activés.' : 'Rappels automatiques désactivés.');
+    }
+
+    private function broadcastsLeft($shop): int
+    {
+        $max = (int) config('fidelite.push.broadcast_per_day', 1);
+
+        return max(0, $max - $shop->pushMessages()->where('kind', 'all')->where('created_at', '>=', today())->count());
+    }
+
+    /** Exemples des rappels automatiques, avec un client fictif. */
+    private function examples($shop): array
+    {
+        $demo = (new Customer(['name' => 'Amel', 'locale' => $shop->activeDefaultLocale()]))->setRelation('shop', $shop);
+        $demo->stamps = max(1, $shop->stamps_required - 4);
+
+        return [
+            'ready' => ['Cadeau prêt mais pas récupéré', config('fidelite.push.ready_after_days').' jours après avoir rempli sa carte', $demo->autoPushBody('ready')],
+            'one_left' => ['Plus qu\'un tampon', config('fidelite.push.one_left_after_days').' jours après son avant-dernier tampon', $demo->autoPushBody('one_left')],
+            'absent' => ['Client absent', 'Pas venu depuis '.config('fidelite.absent_days').' jours', $demo->autoPushBody('absent')],
+        ];
+    }
+}

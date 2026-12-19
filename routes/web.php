@@ -1,0 +1,78 @@
+<?php
+
+use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\Auth\RegisterController;
+use App\Http\Controllers\Auth\SsoController;
+use App\Http\Controllers\CardController;
+use App\Http\Controllers\Dashboard\CardSettingsController;
+use App\Http\Controllers\Dashboard\CustomerController;
+use App\Http\Controllers\Dashboard\HomeController;
+use App\Http\Controllers\Dashboard\NotificationController;
+use App\Http\Controllers\Dashboard\PosterController;
+use App\Http\Controllers\Dashboard\ScanController;
+use App\Http\Controllers\Dashboard\SettingsController;
+use Illuminate\Support\Facades\Route;
+
+Route::get('/', fn () => auth()->check() ? redirect()->route('dashboard') : redirect()->route('login'));
+
+// Carte client (publique)
+Route::prefix('c/{shop:slug}')->name('card.')->group(function () {
+    Route::get('/', [CardController::class, 'join'])->name('join');
+    Route::post('/', [CardController::class, 'store'])->middleware('throttle:10,1')->name('store');
+    Route::get('/retrouver', [CardController::class, 'recoverForm'])->name('recover');
+    Route::post('/retrouver', [CardController::class, 'recover'])->middleware('throttle:5,1');
+    Route::get('/k/{token}', [CardController::class, 'show'])->name('show');
+    Route::post('/k/{token}/stamp', [CardController::class, 'stamp'])->middleware('throttle:20,1')->name('stamp');
+    Route::post('/k/{token}/redeem', [CardController::class, 'redeem'])->middleware('throttle:20,1')->name('redeem');
+    Route::post('/k/{token}/push', [CardController::class, 'subscribe'])->middleware('throttle:10,1')->name('push');
+    Route::delete('/k/{token}/push', [CardController::class, 'unsubscribe'])->middleware('throttle:10,1');
+    Route::get('/k/{token}/manifest.webmanifest', [CardController::class, 'manifest'])->name('manifest');
+});
+
+// Authentification
+Route::middleware('guest')->group(function () {
+    Route::get('/login', [LoginController::class, 'show'])->name('login');
+    Route::post('/login', [LoginController::class, 'store'])->middleware('throttle:10,1');
+    Route::get('/register', [RegisterController::class, 'show'])->name('register');
+    Route::post('/register', [RegisterController::class, 'store'])->middleware('throttle:5,1');
+});
+Route::post('/logout', [LoginController::class, 'destroy'])->middleware('auth')->name('logout');
+
+// Scan de la carte d'un client par le commerçant (le QR de la carte ouvre cette adresse)
+Route::middleware(['auth', 'shop'])->group(function () {
+    Route::get('/s/{token}', [ScanController::class, 'show'])->name('scan.show');
+    Route::post('/s/{token}/stamp', [ScanController::class, 'stamp'])->name('scan.stamp');
+    Route::post('/s/{token}/redeem', [ScanController::class, 'redeem'])->name('scan.redeem');
+});
+
+// Espace commerçant
+Route::middleware(['auth', 'shop'])->prefix('dashboard')->group(function () {
+    Route::get('/', HomeController::class)->name('dashboard');
+
+    Route::get('/clients', [CustomerController::class, 'index'])->name('customers.index');
+    Route::post('/clients/{customer}/stamp', [CustomerController::class, 'stamp'])->name('customers.stamp');
+    Route::post('/clients/{customer}/redeem', [CustomerController::class, 'redeem'])->name('customers.redeem');
+    Route::post('/clients/{customer}/relaunch', [CustomerController::class, 'relaunch'])->name('customers.relaunch');
+    Route::delete('/clients/{customer}', [CustomerController::class, 'destroy'])->name('customers.destroy');
+
+    Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::post('/notifications', [NotificationController::class, 'send'])->middleware('throttle:20,1')->name('notifications.send');
+    Route::put('/notifications/auto', [NotificationController::class, 'auto'])->name('notifications.auto');
+
+    Route::get('/scanner', [ScanController::class, 'index'])->name('scan.index');
+
+    Route::get('/carte', [CardSettingsController::class, 'edit'])->name('card.edit');
+    Route::put('/carte', [CardSettingsController::class, 'update'])->name('card.update');
+    Route::post('/carte/code', [CardSettingsController::class, 'regenerateCode'])->name('card.code');
+
+    Route::get('/affiche', [PosterController::class, 'index'])->name('poster.index');
+    Route::get('/affiche/imprimer', [PosterController::class, 'print'])->name('poster.print');
+    Route::get('/affiche/qr.svg', [PosterController::class, 'qr'])->name('poster.qr');
+
+    Route::get('/parametres', [SettingsController::class, 'edit'])->name('settings.edit');
+    Route::put('/parametres', [SettingsController::class, 'update'])->name('settings.update');
+});
+
+// Connexion depuis l'admin central (lien signé à usage unique)
+Route::get('/sso/{user}', [SsoController::class, 'login'])->middleware('signed')->name('sso');
+Route::post('/sso/leave', [SsoController::class, 'leave'])->middleware('auth')->name('sso.leave');

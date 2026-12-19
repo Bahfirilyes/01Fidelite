@@ -1,0 +1,41 @@
+@import 'tailwindcss';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+@source '../views';
+
+@theme {
+    --font-sans: 'Plus Jakarta Sans', 'Cairo', ui-sans-serif, system-ui, sans-serif;
+    --color-navy: #001643;
+    --color-brand: #008cd9;
+    --color-brand-dark: #0074b8;
+    --color-ink: #0d1b33;
+    --color-muted: #5b6b80;
+    --color-line: #e3e8ef;
+    --color-soft: #f4f7fb;
+}
+
+@layer base {
+    html { -webkit-font-smoothing: antialiased; }
+    body { @apply bg-soft text-ink; }
+    [dir='rtl'] { font-family: 'Cairo', 'Plus Jakarta Sans', sans-serif; }
+}
+
+@layer components {
+    .btn { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-brand px-4 text-sm font-bold text-white transition hover:bg-brand-dark focus-visible:outline-3 focus-visible:outline-brand/40 disabled:opacity-60; }
+    .btn-line { @apply border border-line bg-white text-navy hover:border-navy hover:bg-white; }
+    .btn-danger { @apply border border-red-200 bg-white text-red-700 hover:border-red-600 hover:bg-red-50; }
+    .btn-sm { @apply min-h-9 px-3 text-[13px]; }
+    .card { @apply rounded-2xl border border-line bg-white; }
+    .label { @apply mb-1.5 block text-sm font-bold text-navy; }
+    .hint { @apply mt-1 text-[13px] text-muted; }
+    .input { @apply block min-h-11 w-full rounded-lg border border-[#cdd7e3] bg-white px-3 text-base text-ink outline-none focus:border-brand focus:ring-3 focus:ring-brand/25; }
+    textarea.input { @apply py-2.5; }
+    .error { @apply mt-1 text-[13px] font-semibold text-red-700; }
+    .check { @apply size-5 rounded border-[#cdd7e3] accent-brand; }
+    .pill { @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-bold; }
+    .pro { @apply inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-extrabold tracking-wide text-amber-800 uppercase; }
+    .locked { @apply rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900; }
+    .nav-link { @apply flex min-h-11 items-center gap-3 rounded-lg px-3 text-[15px] font-semibold text-[#b9c8de] hover:bg-white/8 hover:text-white; }
+    .nav-link.on { @apply bg-white/12 text-white; }
+}

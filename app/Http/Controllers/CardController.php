@@ -1,0 +1,267 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Customer;
+use App\Models\Shop;
+use App\Support\WhatsApp;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cookie;
+use Illuminate\Support\Facades\RateLimiter;
+
+/**
+ * Carte de fidélité côté client, sans application ni mot de passe :
+ * la carte est retrouvée grâce à un cookie (et à son adresse secrète /k/{token}).
+ */
+class CardController extends Controller
+{
+    private const MAX_ATTEMPTS = 5;      // essais de code avant blocage
+    private const LOCK_SECONDS = 900;    // durée du blocage
+
+    /** Page d'accueil du QR code : inscription, ou redirection vers la carte déjà créée. */
+    public function join(Request $request, Shop $shop)
+    {
+        $this->boot($request, $shop);
+
+        if ($customer = $this->fromCookie($request, $shop)) {
+            return redirect()->to($customer->cardUrl());
+        }
+
+        return view('card.join', ['shop' => $shop, 'full' => ! $shop->acceptsNewCustomers()]);
+    }
+
+    public function store(Request $request, Shop $shop)
+    {
+        $this->boot($request, $shop);
+        abort_unless($shop->acceptsNewCustomers(), 403, __('card.full'));
+
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:60'],
+            'phone' => ['nullable', 'string', 'max:20'],
+        ], [], ['name' => __('card.your_name'), 'phone' => __('card.your_phone')]);
+
+        $phone = WhatsApp::normalize($data['phone'] ?? null);
+        if ($phone && $shop->customers()->where('phone', $phone)->exists()) {
+            return back()->withInput()->withErrors(['phone' => __('card.phone_taken')]);
+        }
+
+        $customer = $shop->customers()->create([
+            'name' => trim($data['name']),
+            'phone' => $phone,
+            'locale' => app()->getLocale(),
+        ]);
+        $customer->setRelation('shop', $shop);
+        if ($shop->welcome_stamp) {
+            $customer->addStamp('welcome');
+        }
+
+        return $this->remember($shop, $customer, redirect()->to($customer->cardUrl())->with('ok', __('card.welcome', ['name' => $customer->name])));
+    }
+
+    public function show(Request $request, Shop $shop, string $token)
+    {
+        $customer = $this->customer($shop, $token);
+        $this->boot($request, $shop, $customer);
+
+        $response = response()->view('card.show', [
+            'shop' => $shop,
+            'customer' => $customer,
+            'nextAt' => $customer->nextStampAt(),
+            'lockedFor' => RateLimiter::tooManyAttempts($this->lockKey($customer), self::MAX_ATTEMPTS)
+                ? RateLimiter::availableIn($this->lockKey($customer)) : 0,
+        ]);
+
+        return $this->remember($shop, $customer, $response);
+    }
+
+    /** Le commerçant saisit son code sur le téléphone du client : +1 tampon. */
+    public function stamp(Request $request, Shop $shop, string $token)
+    {
+        $customer = $this->customer($shop, $token);
+        $this->boot($request, $shop, $customer);
+        $back = redirect()->to($customer->cardUrl());
+
+        if (! $shop->acceptsCode()) {
+            return $back->with('error', __('card.code_disabled'));
+        }
+        if ($customer->rewardReady()) {
+            return $back->with('error', __('card.already_full'));
+        }
+        if ($next = $customer->nextStampAt()) {
+            return $back->with('error', __('card.cooldown', ['time' => $next->format('H:i')]));
+        }
+        if ($error = $this->checkCode($request, $customer)) {
+            return $back->with('error', $error);
+        }
+
+        $customer->addStamp('code');
+
+        return $back->with('ok', $customer->rewardReady() ? __('card.now_full') : __('card.stamped', ['n' => $customer->stampsLeft()]))
+            ->with('celebrate', $customer->rewardReady() ? 'reward' : 'stamp');
+    }
+
+    /** Remise du cadeau, validée par le code du commerçant. */
+    public function redeem(Request $request, Shop $shop, string $token)
+    {
+        $customer = $this->customer($shop, $token);
+        $this->boot($request, $shop, $customer);
+        $back = redirect()->to($customer->cardUrl());
+
+        if (! $customer->rewardReady()) {
+            return $back->with('error', __('card.not_full'));
+        }
+        if (! $shop->acceptsCode()) {
+            return $back->with('error', __('card.code_disabled'));
+        }
+        if ($error = $this->checkCode($request, $customer)) {
+            return $back->with('error', $error);
+        }
+
+        $customer->redeem('code');
+
+        return $back->with('ok', __('card.redeemed'));
+    }
+
+    /** Le téléphone du client accepte les notifications : on enregistre son abonnement. */
+    public function subscribe(Request $request, Shop $shop, string $token)
+    {
+        $customer = $this->customer($shop, $token);
+        abort_unless($shop->canPush(), 403);
+        $data = $request->validate([
+            'endpoint' => ['required', 'url:https', 'max:1000'],
+            'keys.p256dh' => ['required', 'string', 'max:200'],
+            'keys.auth' => ['required', 'string', 'max:100'],
+        ]);
+
+        $customer->pushSubscriptions()->updateOrCreate(
+            ['endpoint_hash' => hash('sha256', $data['endpoint'])],
+            ['endpoint' => $data['endpoint'], 'p256dh' => $data['keys']['p256dh'], 'auth' => $data['keys']['auth']],
+        );
+        // 5 appareils au plus par carte : on garde les plus récents
+        $keep = $customer->pushSubscriptions()->latest('updated_at')->take(5)->pluck('id');
+        $customer->pushSubscriptions()->whereNotIn('id', $keep)->delete();
+
+        return response()->json(['ok' => true]);
+    }
+
+    public function unsubscribe(Request $request, Shop $shop, string $token)
+    {
+        $customer = $this->customer($shop, $token);
+        $customer->pushSubscriptions()->where('endpoint_hash', hash('sha256', (string) $request->input('endpoint')))->delete();
+
+        return response()->json(['ok' => true]);
+    }
+
+    public function recoverForm(Request $request, Shop $shop)
+    {
+        $this->boot($request, $shop);
+
+        return view('card.recover', ['shop' => $shop]);
+    }
+
+    /** Nouveau téléphone : nom + numéro saisis à l'inscription. */
+    public function recover(Request $request, Shop $shop)
+    {
+        $this->boot($request, $shop);
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:60'],
+            'phone' => ['required', 'string', 'max:20'],
+        ], [], ['name' => __('card.your_name'), 'phone' => __('card.your_phone')]);
+
+        $customer = $shop->customers()->where('phone', WhatsApp::normalize($data['phone']))->first();
+        if (! $customer || mb_strtolower(trim($customer->name)) !== mb_strtolower(trim($data['name']))) {
+            return back()->withInput()->withErrors(['phone' => __('card.not_found')]);
+        }
+
+        return $this->remember($shop, $customer, redirect()->to($customer->cardUrl())->with('ok', __('card.found')));
+    }
+
+    /** Permet « Ajouter à l'écran d'accueil » : l'icône ouvre directement la carte. */
+    public function manifest(Shop $shop, string $token)
+    {
+        $customer = $this->customer($shop, $token);
+        $icon = $shop->logoUrl() ?? asset('img/apple-touch-icon.png');
+
+        return response()->json([
+            'name' => $shop->name,
+            'short_name' => mb_substr($shop->name, 0, 12),
+            'start_url' => $customer->cardUrl(),
+            'scope' => $customer->cardUrl(),
+            'display' => 'standalone',
+            'background_color' => '#ffffff',
+            'theme_color' => $shop->color,
+            'icons' => [['src' => $icon, 'sizes' => '180x180 192x192 512x512', 'purpose' => 'any']],
+        ], 200, ['Content-Type' => 'application/manifest+json']);
+    }
+
+    /* ---------- Outils ---------- */
+
+    private function customer(Shop $shop, string $token): Customer
+    {
+        abort_unless($shop->isOnline(), 503);
+        $customer = $shop->customers()->where('token', $token)->firstOrFail();
+
+        return $customer->setRelation('shop', $shop);
+    }
+
+    private function fromCookie(Request $request, Shop $shop): ?Customer
+    {
+        $token = $request->cookie($this->cookieName($shop));
+
+        return $token ? $shop->customers()->where('token', $token)->first()?->setRelation('shop', $shop) : null;
+    }
+
+    private function remember(Shop $shop, Customer $customer, $response)
+    {
+        return $response->withCookie(Cookie::forever($this->cookieName($shop), $customer->token));
+    }
+
+    private function cookieName(Shop $shop): string
+    {
+        return 'fc_'.$shop->id;
+    }
+
+    private function lockKey(Customer $customer): string
+    {
+        return 'stamp-code:'.$customer->id;
+    }
+
+    /** Vérifie le code commerçant ; renvoie un message d'erreur ou null. */
+    private function checkCode(Request $request, Customer $customer): ?string
+    {
+        $key = $this->lockKey($customer);
+        if (RateLimiter::tooManyAttempts($key, self::MAX_ATTEMPTS)) {
+            return __('card.locked', ['min' => (int) ceil(RateLimiter::availableIn($key) / 60)]);
+        }
+
+        $code = preg_replace('/\D/', '', (string) $request->input('code'));
+        if (strlen($code) !== 4 || ! hash_equals((string) $customer->shop->stamp_code, $code)) {
+            RateLimiter::hit($key, self::LOCK_SECONDS);
+            $left = RateLimiter::remaining($key, self::MAX_ATTEMPTS);
+
+            return $left > 0 ? __('card.wrong_code', ['n' => $left]) : __('card.locked', ['min' => (int) ceil(self::LOCK_SECONDS / 60)]);
+        }
+
+        RateLimiter::clear($key);
+
+        return null;
+    }
+
+    /** Langue de la carte : ?lang=, sinon cookie, sinon langue du client, sinon celle du commerce. */
+    private function boot(Request $request, Shop $shop, ?Customer $customer = null): void
+    {
+        abort_unless($shop->isOnline(), 503);
+        $locales = $shop->activeLocales();
+        $wanted = $request->query('lang', $request->cookie('fl_lang', $customer?->locale));
+        $locale = in_array($wanted, $locales, true) ? $wanted : $shop->activeDefaultLocale();
+        app()->setLocale($locale);
+
+        if ($request->query('lang') === $locale) {
+            Cookie::queue(Cookie::forever('fl_lang', $locale));
+            if ($customer && $customer->locale !== $locale) {
+                $customer->forceFill(['locale' => $locale])->saveQuietly();
+            }
+        }
+    }
+}

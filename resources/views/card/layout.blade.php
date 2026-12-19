@@ -1,0 +1,47 @@
+@php($rtl = app()->getLocale() === 'ar')
+<!DOCTYPE html>
+<html lang="{{ app()->getLocale() }}" dir="{{ $rtl ? 'rtl' : 'ltr' }}">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="robots" content="noindex">
+    <meta name="theme-color" content="{{ $shop->color }}">
+    <title>{{ $shop->name }} · {{ __('card.join_title') }}</title>
+    @stack('head')
+    <link rel="icon" href="{{ $shop->logoUrl() ?? asset('img/favicon.png') }}">
+    <link rel="apple-touch-icon" href="{{ $shop->logoUrl() ?? asset('img/apple-touch-icon.png') }}">
+    <link rel="preconnect" href="https://fonts.bunny.net">
+    <link href="https://fonts.bunny.net/css?family=plus-jakarta-sans:400,600,700,800|cairo:400,600,700,800&display=swap" rel="stylesheet">
+    @vite(['resources/css/card.css', 'resources/js/card.js'])
+</head>
+<body style="--c: {{ $shop->color }}">
+<div class="wrap">
+    <header class="top">
+        <a class="brand" href="{{ isset($customer) ? $customer->cardUrl() : $shop->publicUrl() }}">
+            @if ($shop->logoUrl())
+                <img class="logo" src="{{ $shop->logoUrl() }}" alt="">
+            @else
+                <span class="logo logo-txt" aria-hidden="true">{{ mb_substr($shop->name, 0, 1) }}</span>
+            @endif
+            <span class="name">{{ $shop->name }}</span>
+        </a>
+        @if (count($shop->activeLocales()) > 1)
+            <nav class="langs" aria-label="Langue">
+                @foreach ($shop->activeLocales() as $l)
+                    <a href="?lang={{ $l }}" class="{{ app()->getLocale() === $l ? 'on' : '' }}" hreflang="{{ $l }}" lang="{{ $l }}">{{ ['fr' => 'FR', 'ar' => 'ع', 'en' => 'EN'][$l] }}</a>
+                @endforeach
+            </nav>
+        @endif
+    </header>
+
+    @if (session('ok'))<p class="flash ok" role="status">{{ session('ok') }}</p>@endif
+    @if (session('error'))<p class="flash err" role="alert">{{ session('error') }}</p>@endif
+
+    @yield('content')
+
+    @if ($shop->allows('branding'))
+        <p class="powered">{{ __('card.powered') }} <a href="{{ config('fidelite.vendor_url') }}" target="_blank" rel="noopener">01Fidélité</a></p>
+    @endif
+</div>
+</body>
+</html>

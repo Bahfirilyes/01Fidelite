@@ -1,0 +1,14 @@
+<?php
+
+use Illuminate\Foundation\Inspiring;
+use Illuminate\Support\Facades\Artisan;
+
+Artisan::command('inspire', function () {
+    $this->comment(Inspiring::quote());
+})->purpose('Display an inspiring quote');
+
+// Rappels d'échéance 01Fidélité, chaque jour à 9 h (nécessite la tâche cron « schedule:run » sur le serveur)
+Illuminate\Support\Facades\Schedule::command('fidelite:remind-expiring')->dailyAt('09:00');
+
+// Rappels automatiques sur le téléphone des clients (cadeau prêt, plus qu'un tampon, client absent)
+Illuminate\Support\Facades\Schedule::command('fidelite:push-auto')->dailyAt(sprintf('%02d:00', config('fidelite.push.auto_hour', 11)));
