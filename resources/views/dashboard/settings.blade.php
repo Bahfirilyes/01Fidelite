@@ -66,15 +66,16 @@
             <div class="flex flex-wrap gap-4">
                 @foreach (config('fidelite.locales') as $code => $label)
                     @php($allowed = in_array($code, $shop->planLocales(), true))
-                    <label class="flex items-center gap-2 {{ $allowed ? '' : 'text-muted' }}"><input type="checkbox" name="locales[]" value="{{ $code }}" class="check" @checked(in_array($code, old('locales', $shop->locales ?? []))) @disabled(! $allowed)> {{ $label }} @unless($allowed)<span class="pro">Essentiel</span>@endunless</label>
+                    <label class="flex items-center gap-2 {{ $allowed ? '' : 'text-muted' }}"><input type="checkbox" name="locales[]" value="{{ $code }}" class="check" data-locale-box @checked(in_array($code, old('locales', $shop->locales ?? []))) @disabled(! $allowed)> {{ $label }} @unless($allowed)<span class="pro">Essentiel</span>@endunless</label>
                 @endforeach
             </div>
             @error('locales')<p class="error">{{ $message }}</p>@enderror
             <div>
                 <label class="label" for="default_locale">Langue par défaut</label>
-                <select class="input w-48" id="default_locale" name="default_locale">
+                <select class="input w-48" id="default_locale" name="default_locale" data-default-locale>
                     @foreach ($shop->planLocales() as $code)<option value="{{ $code }}" @selected(old('default_locale', $shop->default_locale) === $code)>{{ config('fidelite.locales.'.$code) }}</option>@endforeach
                 </select>
+                <p class="hint">Langue affichée en premier aux clients, choisie parmi les langues cochées.</p>
             </div>
         </section>
 

@@ -68,3 +68,16 @@ if (stampPreview) {
     document.querySelectorAll('[data-stamp-icon]').forEach((r) => r.addEventListener('change', render));
     render();
 }
+
+// Paramètres : la langue par défaut est choisie parmi les langues cochées
+const defaultLocale = document.querySelector('[data-default-locale]');
+if (defaultLocale) {
+    const boxes = [...document.querySelectorAll('[data-locale-box]')];
+    const sync = () => {
+        const on = boxes.filter((b) => b.checked).map((b) => b.value);
+        [...defaultLocale.options].forEach((o) => { o.disabled = on.length > 0 && ! on.includes(o.value); });
+        if (on.length && ! on.includes(defaultLocale.value)) defaultLocale.value = on[0];
+    };
+    boxes.forEach((b) => b.addEventListener('change', sync));
+    sync();
+}

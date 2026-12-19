@@ -44,7 +44,10 @@ class SettingsController extends Controller
             'default_locale.in' => 'Cette langue n\'est pas incluse dans votre formule.',
         ], ['name' => 'nom', 'color' => 'couleur']);
 
-        $locales = array_values(array_unique(array_merge($data['locales'], [$data['default_locale']])));
+        // langues cochées (ordre fr, ar, en) ; la langue par défaut en fait toujours partie :
+        // si elle a été décochée, c'est la première langue cochée qui la remplace
+        $locales = array_values(array_intersect(array_keys(config('fidelite.locales')), $data['locales']));
+        $data['default_locale'] = in_array($data['default_locale'], $locales, true) ? $data['default_locale'] : $locales[0];
         $values = [
             'name' => $data['name'],
             'activity' => $data['activity'] ?? null,
@@ -71,6 +74,14 @@ class SettingsController extends Controller
         }
 
         $shop->update($values);
+
+        // textes de la carte manquants dans une langue activée
+        $missing = array_filter($locales, fn ($l) => blank($shop->reward[$l] ?? null));
+        if ($missing) {
+            $names = implode(', ', array_map(fn ($l) => config("fidelite.locales.$l"), $missing));
+
+            return back()->with('status', "Paramètres enregistrés. Pensez à écrire le cadeau en : {$names} (Ma carte de fidélité).");
+        }
 
         return back()->with('status', 'Paramètres enregistrés.');
     }
