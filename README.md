@@ -17,10 +17,17 @@ Une solution 01Solutions — administrée depuis l'admin central (`/var/www/html
 | Clients | 30 | 300 | illimité |
 | Anglais, statistiques, avis Google / réseaux | – | ✓ | ✓ |
 | Notifications aux clients | – | ✓ | ✓ |
+| Thèmes de la page client | Classique, Minimal | + Nuit, Kraft | les 7 |
 | Clients à relancer sur WhatsApp | – | – | ✓ |
 | Mention « 01Fidélité » | ✓ | – | – |
 
 Essai : formule Pro pendant `trial_days`. **À l'échéance, le commerce repasse en Gratuit** (`fallback_plan`) : les cartes restent valables.
+
+## Thèmes de la page client
+7 thèmes : Classique, Minimal, Nuit, Kraft, Pop, Élégant, Aurore. La couleur du commerce sert d'accent dans chacun.
+- Liste, descriptions et polices : `config/fidelite.php` → `themes` ; styles : `resources/css/card-themes.css` (`body.t-<clé>`).
+- Choix dans *Ma carte de fidélité*. « Aperçu » ajoute `?theme=` à la page client : seul le commerçant connecté le voit.
+- Un thème retiré de la formule retombe sur Classique.
 
 ## Notifications sur le téléphone des clients (Web Push)
 - Sur sa carte, le client touche « Activer les notifications » (sur iPhone : après avoir ajouté la carte à l'écran d'accueil, iOS 16.4+).

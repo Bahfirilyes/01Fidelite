@@ -17,7 +17,7 @@ class Shop extends Model
     public const METHODS = ['code', 'scan', 'both'];
 
     protected $fillable = [
-        'name', 'slug', 'activity', 'phone', 'whatsapp', 'address', 'wilaya', 'logo_path', 'color',
+        'name', 'slug', 'activity', 'phone', 'whatsapp', 'address', 'wilaya', 'logo_path', 'color', 'theme',
         'locales', 'default_locale', 'stamps_required', 'reward', 'stamp_method', 'stamp_code',
         'cooldown_minutes', 'welcome_stamp', 'push_auto', 'google_review_url', 'instagram', 'facebook', 'tiktok', 'website',
         'plan', 'expires_at', 'is_active',
@@ -116,6 +116,20 @@ class Shop extends Model
     public function allows(string $feature): bool
     {
         return (bool) ($this->planConfig()[$feature] ?? false);
+    }
+
+    /** Le thème fait-il partie de la formule ? (themes null = tous) */
+    public function planAllowsTheme(string $theme): bool
+    {
+        $themes = $this->planConfig()['themes'] ?? null;
+
+        return $themes === null || in_array($theme, $themes, true);
+    }
+
+    /** Thème affiché aux clients : celui choisi, s'il existe et reste inclus dans la formule. */
+    public function activeTheme(): string
+    {
+        return isset(config('fidelite.themes')[$this->theme]) && $this->planAllowsTheme($this->theme) ? $this->theme : 'classique';
     }
 
     /** Limite de la formule ; null = illimité. */

@@ -57,6 +57,7 @@ class SettingsController extends Controller
     {
         $plans = array_keys(config(self::PREFIX.'.plans'));
         $locales = array_keys(config(self::PREFIX.'.locales'));
+        $themes = array_keys(config(self::PREFIX.'.themes'));
 
         $data = $request->validate([
             'vendor_name' => ['sometimes', 'required', 'string', 'max:60'],
@@ -76,6 +77,8 @@ class SettingsController extends Controller
             'plans.*.max_customers' => ['nullable', 'integer', 'min:1', 'max:1000000'],
             'plans.*.locales' => ['required', 'array', 'min:1'],
             'plans.*.locales.*' => [Rule::in($locales)],
+            'plans.*.themes' => ['sometimes', 'array', 'min:1'],
+            'plans.*.themes.*' => [Rule::in($themes)],
             'mail_mailer' => ['sometimes', 'required', Rule::in(['log', 'smtp'])],
             'mail_host' => ['nullable', 'required_if:mail_mailer,smtp', 'string', 'max:190'],
             'mail_port' => ['nullable', 'required_if:mail_mailer,smtp', 'integer', 'min:1', 'max:65535'],
@@ -87,6 +90,7 @@ class SettingsController extends Controller
             'mail_from_name' => ['nullable', 'string', 'max:80'],
         ], [
             'plans.*.locales.required' => 'Chaque formule doit inclure au moins une langue.',
+            'plans.*.themes.min' => 'Chaque formule doit inclure au moins un thème.',
             'mail_host.required_if' => 'Indiquez le serveur SMTP.',
             'mail_port.required_if' => 'Indiquez le port SMTP.',
             'mail_from_address.required_if' => "Indiquez l'adresse d'expédition.",
@@ -119,11 +123,13 @@ class SettingsController extends Controller
                     continue;
                 }
                 $in = $data['plans'][$p];
+                $selectedThemes = array_values(array_intersect($themes, $in['themes'] ?? $themes));
                 $values['plans'][$p] = [
                     'name' => $in['name'],
                     'tagline' => $in['tagline'] ?? '',
                     'max_customers' => isset($in['max_customers']) ? (int) $in['max_customers'] : null,
                     'locales' => array_values(array_intersect($locales, $in['locales'] ?? [])),
+                    'themes' => count($selectedThemes) === count($themes) ? null : $selectedThemes,
                     'stats' => (bool) ($request->input("plans.$p.stats") ?? false),
                     'links' => (bool) ($request->input("plans.$p.links") ?? false),
                     'relaunch' => (bool) ($request->input("plans.$p.relaunch") ?? false),

@@ -1,0 +1,165 @@
+/* =========================================================
+ * Thèmes de la page client. Chaque thème : body.t-<clé>
+ * --c = couleur du commerce, accent de chaque thème.
+ * « classique » = styles de base (card.css).
+ * Liste et polices : config/fidelite.php → themes.
+ * ========================================================= */
+
+/* ---------- Minimal : blanc, net, carte bordée de la couleur ---------- */
+body.t-minimal {
+    --bg: #fff; --panel: #fff; --line: #e8e8e8; --ink: #111; --muted: #6b6b6b; --soft: #f6f6f6; --field-line: #d9d9d9;
+    --fb: 'DM Sans', system-ui, sans-serif; --fb-ar: 'Tajawal', 'DM Sans', sans-serif;
+}
+body.t-minimal .loyalty { background: #fff; color: var(--ink); border: 2px solid var(--c); box-shadow: none; border-radius: 20px; }
+body.t-minimal .loyalty::after { display: none; }
+body.t-minimal .loyalty-head span { color: var(--muted); }
+body.t-minimal .stamp { border: 1.5px solid color-mix(in srgb, var(--c) 40%, #fff); border-style: solid; color: var(--muted); }
+body.t-minimal .stamp.on { background: var(--c); color: #fff; box-shadow: none; }
+body.t-minimal .stamp.gift { border-color: var(--c); color: var(--c); }
+body.t-minimal .reward { background: color-mix(in srgb, var(--c) 8%, #fff); color: var(--ink); }
+body.t-minimal .reward small { color: var(--c); opacity: 1; }
+body.t-minimal .btn, body.t-minimal .btn.big { box-shadow: none; border-radius: 12px; }
+body.t-minimal :is(.form, .scan, .push, .home-tip) { border-radius: 14px; }
+body.t-minimal .preview .dot { border-style: solid; border-width: 1.5px; }
+
+/* ---------- Nuit : fond sombre, titres à empattements ---------- */
+body.t-nuit {
+    color-scheme: dark;
+    --bg: #111113; --panel: #1c1c1f; --line: #2c2c31; --ink: #f3efe7; --muted: #a39d93; --soft: #26262a;
+    --field: #16161a; --field-line: #3a3a40;
+    --fb: 'DM Sans', system-ui, sans-serif; --fb-ar: 'Cairo', sans-serif;
+    --fh: 'Playfair Display', Georgia, serif; --fh-ar: 'Amiri', serif;
+}
+body.t-nuit .loyalty { background: radial-gradient(120% 80% at 100% 0%, color-mix(in srgb, var(--c) 45%, transparent), transparent 60%), linear-gradient(160deg, #222226, #0c0c0e);
+    border: 1px solid color-mix(in srgb, var(--c) 45%, #2c2c31); box-shadow: 0 24px 50px -24px #000; }
+body.t-nuit .loyalty::after { background: color-mix(in srgb, var(--c) 12%, transparent); }
+body.t-nuit .loyalty-head b { font-size: 17px; }
+body.t-nuit .stamp { border-color: color-mix(in srgb, var(--c) 55%, #555); color: #8d877d; }
+body.t-nuit .stamp.on { background: var(--c); color: #fff; box-shadow: 0 0 16px -2px color-mix(in srgb, var(--c) 70%, transparent); }
+body.t-nuit .reward { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.08); }
+body.t-nuit .reward b { font-size: 20px; }
+body.t-nuit .reward-big { font-size: 30px; }
+body.t-nuit .eyebrow, body.t-nuit .link { color: color-mix(in srgb, var(--c) 60%, #fff); }
+body.t-nuit .badge { background: color-mix(in srgb, var(--c) 25%, #1c1c1f); color: color-mix(in srgb, var(--c) 45%, #fff); }
+body.t-nuit .ready { background: #2a2414; border-color: #6b5520; color: #f3d27a; }
+body.t-nuit .flash.ok { background: #10291f; }
+body.t-nuit .flash.err { background: #2e1513; color: #f4a59b; }
+body.t-nuit .logo { border-color: var(--line); }
+body.t-nuit .powered a { color: var(--ink); }
+
+/* ---------- Kraft : papier kraft, tampons à l'encre, écriture manuscrite ---------- */
+body.t-kraft {
+    --bg: #efe6d6; --panel: #fbf6ec; --line: #dccfb8; --ink: #3b2a1a; --muted: #7a6650; --soft: #f3ead9; --field: #fffdf8; --field-line: #d6c6aa;
+    --fb: 'Karla', system-ui, sans-serif; --fb-ar: 'Cairo', sans-serif;
+    --fh: 'Caveat', cursive; --fh-ar: 'Reem Kufi', sans-serif;
+    background-image: radial-gradient(rgba(120, 90, 50, .07) 1px, transparent 1px); background-size: 6px 6px;
+}
+body.t-kraft .loyalty { color: #3b2a1a; border-radius: 10px; box-shadow: 0 2px 0 #b38f62, 0 16px 30px -18px rgba(59,42,26,.6);
+    background: repeating-linear-gradient(90deg, rgba(255,255,255,.05) 0 2px, transparent 2px 5px), radial-gradient(rgba(80,50,20,.12) 1px, transparent 1.4px) 0 0 / 5px 5px, linear-gradient(170deg, #d2b285, #c19a6b); }
+body.t-kraft .loyalty::after { inset: 10px; width: auto; height: auto; border-radius: 6px; background: none; border: 1.5px dashed rgba(59,42,26,.35); pointer-events: none; }
+body.t-kraft .loyalty-head { font-size: 16px; }
+body.t-kraft .loyalty-head b { font-size: 24px; }
+body.t-kraft .stamp { border: 2px dashed rgba(59,42,26,.45); color: rgba(59,42,26,.55); }
+body.t-kraft .stamp.on { border: 0; color: #fbf3e2; transform: rotate(-12deg);
+    background: radial-gradient(circle, color-mix(in srgb, var(--c) 92%, #000) 0 58%, transparent 60%), radial-gradient(circle, transparent 0 64%, color-mix(in srgb, var(--c) 85%, #000) 66% 72%, transparent 74%);
+    box-shadow: none; filter: drop-shadow(0 1px 0 rgba(255,255,255,.25)); }
+body.t-kraft .stamp.on:nth-child(even) { transform: rotate(9deg); }
+body.t-kraft .stamp.on svg { stroke-width: 3.2; }
+body.t-kraft .reward { background: rgba(255,250,240,.55); border-radius: 6px; }
+body.t-kraft .reward b { font-size: 26px; line-height: 1.1; }
+body.t-kraft .reward-big { font-size: 38px; line-height: 1.1; }
+body.t-kraft .hero-name, body.t-kraft .name { font-size: 26px; }
+body.t-kraft .scan h2 { font-size: 26px; }
+body.t-kraft .ready b { font-size: 28px; }
+body.t-kraft .btn { border-radius: 8px; }
+body.t-kraft :is(.form, .scan, .push, .home-tip) { border-radius: 8px; }
+body.t-kraft .preview .dot.on { transform: rotate(-10deg); box-shadow: inset 0 0 0 3px rgba(255,255,255,.35); }
+
+/* ---------- Pop : couleurs franches, contours noirs épais ---------- */
+body.t-pop {
+    --bg: color-mix(in srgb, var(--c) 14%, #fffdf7); --panel: #fff; --line: #111; --ink: #111; --muted: #3d3d3d; --soft: #fff; --field-line: #111;
+    --fb: 'Rubik', system-ui, sans-serif; --fb-ar: 'Rubik', sans-serif; --fh: 'Rubik', sans-serif; --fh-ar: 'Rubik', sans-serif;
+}
+body.t-pop :is(.form, .scan, .push, .home-tip, .langs, .flash.info, .social a, .logo) { border: 2.5px solid #111; box-shadow: 4px 4px 0 #111; }
+body.t-pop .form input, body.t-pop .code { border-width: 2.5px; }
+body.t-pop .btn { border: 2.5px solid #111; box-shadow: 4px 4px 0 #111; font-weight: 800; }
+body.t-pop .btn:active { transform: translate(3px, 3px); box-shadow: 1px 1px 0 #111; }
+body.t-pop .btn.ghost { background: #fff; }
+body.t-pop .loyalty { background: var(--c); border: 3px solid #111; box-shadow: 6px 6px 0 #111; border-radius: 20px; }
+body.t-pop .loyalty::after { background: rgba(255,255,255,.14); }
+body.t-pop .loyalty-head b { font-size: 18px; font-weight: 900; }
+body.t-pop .stamp { border: 2.5px solid #111; background: rgba(255,255,255,.25); color: #111; }
+body.t-pop .stamp.on { border: 2.5px solid #111; background: #fff; color: #111; box-shadow: 2px 2px 0 #111; }
+body.t-pop .reward { background: #fff; color: #111; border: 2.5px solid #111; }
+body.t-pop .reward b { font-size: 19px; font-weight: 900; }
+body.t-pop .reward-big { font-size: 30px; font-weight: 900; }
+body.t-pop .preview .dot { border: 2.5px solid #111; }
+body.t-pop .preview .dot.on { border: 2.5px solid #111; }
+body.t-pop .badge { border: 2px solid #111; background: #fff; color: #111; }
+body.t-pop .ready { border: 2.5px solid #111; box-shadow: 4px 4px 0 #111; background: #ffe25b; color: #111; }
+body.t-pop .langs a.on { background: var(--c); color: #fff; }
+
+/* ---------- Élégant : ivoire et noir, filets fins, empattements ---------- */
+body.t-elegant {
+    --bg: #f8f5ef; --panel: #fffdf9; --line: #e6dfd3; --ink: #1f1b16; --muted: #7d7468; --soft: #f4efe6; --field-line: #d9d0c2;
+    --fb: 'Jost', system-ui, sans-serif; --fb-ar: 'Amiri', serif;
+    --fh: 'Cormorant Garamond', Georgia, serif; --fh-ar: 'Amiri', serif;
+}
+body.t-elegant .loyalty { background: linear-gradient(155deg, #221d17, #0f0d0a); color: #f2ece2; border-radius: 14px; box-shadow: 0 24px 40px -26px rgba(15,13,10,.8); }
+body.t-elegant .loyalty::after { inset: 8px; width: auto; height: auto; border-radius: 9px; background: none; border: 1px solid color-mix(in srgb, var(--c) 55%, #c9b48a); pointer-events: none; }
+body.t-elegant .loyalty-head span { letter-spacing: .04em; }
+body.t-elegant .loyalty-head b { font-size: 20px; font-weight: 600; }
+body.t-elegant .stamp { border: 1px solid rgba(242,236,226,.4); color: rgba(242,236,226,.55); font-weight: 400; }
+body.t-elegant .stamp.on { border: 0; color: #1a1510; background: linear-gradient(150deg, color-mix(in srgb, var(--c) 25%, #ecd9a8), color-mix(in srgb, var(--c) 25%, #a8864a)); box-shadow: inset 0 0 0 2px rgba(26,21,16,.55), inset 0 0 0 3px color-mix(in srgb, var(--c) 25%, #e8d5a3); }
+body.t-elegant .stamp.on svg { stroke-width: 2; }
+body.t-elegant .stamp.gift:not(.on) svg { stroke-width: 1.4; }
+body.t-elegant .reward { background: none; border-top: 1px solid rgba(242,236,226,.18); border-radius: 0; padding: 12px 2px 0; }
+body.t-elegant .reward small { letter-spacing: .18em; font-weight: 500; }
+body.t-elegant .reward b { font-size: 24px; font-weight: 600; }
+body.t-elegant .eyebrow { letter-spacing: .22em; font-weight: 500; color: var(--ink); }
+body.t-elegant .reward-big { font-size: 34px; font-weight: 600; }
+body.t-elegant .hero-name, body.t-elegant .name { font-size: 22px; font-weight: 600; }
+body.t-elegant .scan h2 { font-size: 22px; font-weight: 600; }
+body.t-elegant .btn { background: #1f1b16; border-radius: 4px; letter-spacing: .08em; text-transform: uppercase; font-weight: 500; font-size: 14px; }
+body.t-elegant .btn.big { box-shadow: none; font-size: 14.5px; }
+body.t-elegant .btn.ghost { background: transparent; color: var(--ink); border-color: #1f1b16; }
+body.t-elegant :is(.form, .scan, .push, .home-tip, .logo, .langs) { border-radius: 4px; }
+body.t-elegant .form input { border-radius: 2px; }
+body.t-elegant .preview .dot { border: 1px solid var(--ink); }
+body.t-elegant .preview .dot.on { background: var(--ink); }
+body.t-elegant .badge { background: none; border: 1px solid var(--line); color: var(--ink); border-radius: 2px; }
+body.t-elegant .link { color: var(--ink); }
+body.t-elegant .langs a.on { border-radius: 2px; }
+body.t-elegant[dir='rtl'] .btn { letter-spacing: 0; }
+
+/* ---------- Aurore : page à la couleur du commerce, verre dépoli ---------- */
+body.t-aurore {
+    color-scheme: dark;
+    --bg: var(--c); --panel: rgba(255,255,255,.14); --line: rgba(255,255,255,.24); --ink: #fff; --muted: rgba(255,255,255,.78);
+    --soft: rgba(255,255,255,.12); --field: rgba(255,255,255,.16); --field-line: rgba(255,255,255,.35);
+    --fb: 'Outfit', system-ui, sans-serif; --fb-ar: 'Tajawal', sans-serif;
+    background: radial-gradient(90% 60% at 100% 0%, color-mix(in srgb, var(--c) 40%, #fff) 0%, transparent 60%),
+                radial-gradient(80% 60% at 0% 100%, color-mix(in srgb, var(--c) 55%, #000) 0%, transparent 70%), var(--c) fixed;
+}
+body.t-aurore :is(.form, .scan, .push, .home-tip, .langs, .flash.info, .social a, .btn.ghost) { -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+body.t-aurore .loyalty { background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.35); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); box-shadow: 0 20px 40px -24px rgba(0,0,0,.5); }
+body.t-aurore .loyalty::after { background: rgba(255,255,255,.12); }
+body.t-aurore .stamp { border-color: rgba(255,255,255,.6); }
+body.t-aurore .stamp.on { background: #fff; color: var(--c); }
+body.t-aurore .btn { background: #fff; color: color-mix(in srgb, var(--c) 80%, #000); }
+body.t-aurore .btn.big { box-shadow: 0 10px 26px -12px rgba(0,0,0,.45); }
+body.t-aurore .btn.ghost { background: var(--panel); color: #fff; border-color: var(--line); }
+body.t-aurore .eyebrow, body.t-aurore .link { color: #fff; }
+body.t-aurore .preview .dot { border-color: rgba(255,255,255,.6); }
+body.t-aurore .preview .dot.on { background: #fff; }
+body.t-aurore .badge { background: rgba(255,255,255,.2); color: #fff; }
+body.t-aurore .logo { border-color: transparent; }
+body.t-aurore .langs a.on { background: #fff; color: var(--c); }
+body.t-aurore .ready { background: rgba(255,226,120,.22); border-color: rgba(255,226,120,.5); color: #fff; }
+body.t-aurore .flash.ok { background: rgba(255,255,255,.9); }
+body.t-aurore .dialog { background: #fff; --ink: #16233b; --line: #e3e8ef; --soft: #f7f9fc; --field: #fff; --field-line: #cfd8e3; --muted: #5d6b80; }
+body.t-aurore .dialog .btn { background: var(--c); color: #fff; }
+body.t-aurore .dialog .btn.ghost { background: #fff; color: #16233b; border-color: #e3e8ef; }
+body.t-aurore .push svg { stroke: #fff; }
+body.t-aurore .powered a, body.t-aurore .meta a { color: #fff; }
+body.t-aurore .logo-txt { background: rgba(255,255,255,.22); border: 1px solid rgba(255,255,255,.4); }

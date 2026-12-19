@@ -44,6 +44,56 @@
                 <p class="hint">Évite les tampons en double lors d'une même visite.</p>
             </div>
         </section>
+        <section class="card grid gap-5 p-6" id="theme">
+            <div>
+                <h2 class="font-extrabold text-navy">Thème de la page client</h2>
+                <p class="mt-1 text-sm text-muted">L'allure de la carte sur le téléphone de vos clients. Votre couleur ({{ $shop->color }}) est utilisée dans chaque thème ; vous la changez dans Paramètres.</p>
+            </div>
+            <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
+                @foreach (config('fidelite.themes') as $key => $th)
+                    @php
+                        [$bg, $cardBg, $ink] = $th['preview'];
+                        $c = $shop->color;
+                        $bg = ['brand' => $c, 'tint' => "color-mix(in srgb, $c 14%, #fffdf7)"][$bg] ?? $bg;
+                        $cardBg = ['brand' => "linear-gradient(150deg, $c, color-mix(in srgb, $c 60%, #000))", 'glass' => 'rgba(255,255,255,.2)'][$cardBg] ?? $cardBg;
+                        $cardStyle = match ($key) {
+                            'minimal' => "border:2px solid $c",
+                            'pop' => 'border:2px solid #111;box-shadow:3px 3px 0 #111',
+                            'elegant' => 'outline:1px solid #b9a37a;outline-offset:-4px',
+                            'aurore' => 'border:1px solid rgba(255,255,255,.4)',
+                            'kraft' => 'border-radius:4px',
+                            default => '',
+                        };
+                        $on = match ($key) { 'minimal', 'nuit', 'kraft' => $c, 'elegant' => '#c8a868', default => '#fff' };
+                        $onBorder = match ($key) { 'pop' => '1.5px solid #111', default => '0' };
+                        $off = match ($key) { 'minimal' => "1px solid color-mix(in srgb, $c 40%, #fff)", 'nuit' => "1px dashed color-mix(in srgb, $c 55%, #555)", 'pop' => '1.5px solid #111', 'kraft' => '1px dashed rgba(59,42,26,.5)', default => '1px dashed rgba(255,255,255,.6)' };
+                        $ok = $shop->planAllowsTheme($key);
+                    @endphp
+                    <label class="group relative rounded-xl border-2 border-line p-2.5 transition has-[:checked]:border-brand has-[:checked]:bg-brand/5 {{ $ok ? 'cursor-pointer hover:border-[#b8c6d8]' : 'cursor-not-allowed' }}">
+                        <input type="radio" name="theme" value="{{ $key }}" class="sr-only" @checked(old('theme', $shop->activeTheme()) === $key) @disabled(! $ok)>
+                        <div class="grid h-32 place-items-center overflow-hidden rounded-lg border border-black/5 {{ $ok ? '' : 'opacity-60' }}" style="background: {{ $bg }}" aria-hidden="true">
+                            <div class="w-[78%] rounded-xl p-2" style="background: {{ $cardBg }}; {{ $cardStyle }}">
+                                <div class="mb-1.5 flex justify-between"><span class="h-1 w-8 rounded-full" style="background: {{ in_array($key, ['minimal', 'kraft']) ? $ink : '#fff' }}; opacity:.7"></span><span class="h-1 w-4 rounded-full" style="background: {{ in_array($key, ['minimal', 'kraft']) ? $ink : '#fff' }}"></span></div>
+                                <div class="grid grid-cols-5 gap-1">
+                                    @for ($i = 1; $i <= 10; $i++)
+                                        <span class="aspect-square rounded-full" style="{{ $i <= 6 ? "background: $on; border: $onBorder" : "border: $off" }}"></span>
+                                    @endfor
+                                </div>
+                                <div class="mt-1.5 h-3 rounded" style="background: {{ in_array($key, ['minimal']) ? "color-mix(in srgb, $c 10%, #fff)" : ($key === 'pop' ? '#fff' : 'rgba(255,255,255,.16)') }}; {{ $key === 'pop' ? 'border:1.5px solid #111' : '' }}"></div>
+                            </div>
+                        </div>
+                        <div class="mt-2 flex items-center justify-between gap-2">
+                            <b class="text-sm text-navy">{{ $th['name'] }}</b>
+                            @unless ($ok)<span class="pro">{{ collect(config('fidelite.plans'))->first(fn ($p) => ($p['themes'] ?? null) === null || in_array($key, $p['themes'], true))['name'] ?? 'Pro' }}</span>@endunless
+                            <span class="pill hidden bg-brand text-white group-has-[:checked]:inline-flex">Actif</span>
+                        </div>
+                        <p class="mt-1 text-xs leading-snug text-muted">{{ $th['desc'] }}</p>
+                        <a href="{{ route('card.join', ['shop' => $shop->slug, 'theme' => $key]) }}" target="_blank" rel="noopener" class="relative z-10 mt-1.5 inline-block text-xs font-bold text-brand hover:underline">Aperçu ↗</a>
+                    </label>
+                @endforeach
+            </div>
+            @error('theme')<p class="error">{{ $message }}</p>@enderror
+        </section>
         <div><button class="btn">Enregistrer</button></div>
     </form>
 

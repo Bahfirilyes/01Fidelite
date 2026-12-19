@@ -38,6 +38,7 @@ class AccountController extends Controller
                 ['key' => 'tagline', 'label' => 'Accroche', 'type' => 'text'],
                 ['key' => 'max_customers', 'label' => 'Clients max', 'type' => 'number', 'nullable' => true, 'placeholder' => 'illimité'],
                 ['key' => 'locales', 'label' => 'Langues', 'type' => 'multi', 'options' => config('fidelite.locales')],
+                ['key' => 'themes', 'label' => 'Thèmes de la page client', 'type' => 'multi', 'options' => collect(config('fidelite.themes'))->map->name->all(), 'null_means_all' => true],
                 ['key' => 'stats', 'label' => 'Statistiques détaillées', 'type' => 'bool'],
                 ['key' => 'links', 'label' => 'Avis Google et réseaux sociaux sur la carte', 'type' => 'bool'],
                 ['key' => 'relaunch', 'label' => 'Clients à relancer sur WhatsApp', 'type' => 'bool'],

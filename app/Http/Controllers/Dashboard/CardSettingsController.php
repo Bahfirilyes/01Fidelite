@@ -7,7 +7,7 @@ use App\Models\Shop;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
-/** Réglages de la carte : cadeau, nombre de tampons, méthode, code commerçant. */
+/** Réglages de la carte : cadeau, nombre de tampons, méthode, thème, code commerçant. */
 class CardSettingsController extends Controller
 {
     public function edit(Request $request)
@@ -26,7 +26,8 @@ class CardSettingsController extends Controller
             'stamp_method' => ['required', Rule::in(Shop::METHODS)],
             'cooldown_minutes' => ['required', 'integer', Rule::in([0, 30, 60, 180, 360, 720, 1440])],
             'welcome_stamp' => ['boolean'],
-        ], ['reward.*.required' => 'Indiquez le cadeau.'], ['stamps_required' => 'nombre de tampons', 'reward' => 'cadeau']);
+            'theme' => ['sometimes', Rule::in(array_filter(array_keys(config('fidelite.themes')), fn ($t) => $shop->planAllowsTheme($t)))],
+        ], ['reward.*.required' => 'Indiquez le cadeau.', 'theme.in' => 'Ce thème n\'est pas inclus dans votre formule.'], ['stamps_required' => 'nombre de tampons', 'reward' => 'cadeau']);
 
         $shop->update([
             'stamps_required' => $data['stamps_required'],
@@ -34,6 +35,7 @@ class CardSettingsController extends Controller
             'stamp_method' => $data['stamp_method'],
             'cooldown_minutes' => $data['cooldown_minutes'],
             'welcome_stamp' => $request->boolean('welcome_stamp'),
+            'theme' => $data['theme'] ?? $shop->theme,
         ]);
 
         return back()->with('status', 'Carte de fidélité enregistrée.');

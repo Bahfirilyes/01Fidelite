@@ -9,6 +9,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\View;
 
 /**
  * Carte de fidélité côté client, sans application ni mot de passe :
@@ -25,7 +26,9 @@ class CardController extends Controller
         $this->boot($request, $shop);
 
         if ($customer = $this->fromCookie($request, $shop)) {
-            return redirect()->to($customer->cardUrl());
+            $preview = $request->query('theme');
+
+            return redirect()->to($customer->cardUrl().($preview ? '?theme='.urlencode($preview) : ''));
         }
 
         return view('card.join', ['shop' => $shop, 'full' => ! $shop->acceptsNewCustomers()]);
@@ -263,5 +266,19 @@ class CardController extends Controller
                 $customer->forceFill(['locale' => $locale])->saveQuietly();
             }
         }
+
+        // thème : celui du commerce, ou un aperçu (?theme=) réservé au commerçant connecté
+        $active = $shop->activeTheme();
+        $theme = $active;
+        $wantedTheme = $request->query('theme');
+        if (is_string($wantedTheme) && isset(config('fidelite.themes')[$wantedTheme]) && $request->user()?->shop?->is($shop)) {
+            $theme = $wantedTheme;
+        }
+        View::share([
+            'theme' => $theme,
+            'themeFonts' => config("fidelite.themes.$theme.fonts").($locale === 'ar' ? '|'.config("fidelite.themes.$theme.fonts_ar") : ''),
+            'themePreview' => $theme !== $active ? config("fidelite.themes.$theme.name") : null,
+            'themeLocked' => ! $shop->planAllowsTheme($theme),
+        ]);
     }
 }

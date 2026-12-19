@@ -23,12 +23,56 @@ return [
     ],
 
     /*
+     * Thèmes de la page client (carte de fidélité) : nom, description, polices
+     * Bunny Fonts (latin / arabe) et couleurs d'aperçu (fond, carte, texte).
+     * La couleur du commerce reste l'accent de chaque thème. CSS : resources/css/card-themes.css
+     */
+    'themes' => [
+        'classique' => [
+            'name' => 'Classique', 'desc' => 'Carte en dégradé de votre couleur, fond clair. Convient à tous.',
+            'fonts' => 'plus-jakarta-sans:400,600,700,800', 'fonts_ar' => 'cairo:400,600,700,800',
+            'preview' => ['#f5f7fa', 'brand', '#16233b'],
+        ],
+        'minimal' => [
+            'name' => 'Minimal', 'desc' => 'Blanc, net, sans effet. La carte est bordée de votre couleur.',
+            'fonts' => 'dm-sans:400,500,700', 'fonts_ar' => 'tajawal:400,500,700,800',
+            'preview' => ['#ffffff', '#ffffff', '#111111'],
+        ],
+        'nuit' => [
+            'name' => 'Nuit', 'desc' => 'Fond sombre et titres élégants. Lounge, chicha, barbier.',
+            'fonts' => 'dm-sans:400,500,700|playfair-display:600,700', 'fonts_ar' => 'cairo:400,600,700|amiri:400,700',
+            'preview' => ['#111113', '#1c1c1f', '#f3efe7'],
+        ],
+        'kraft' => [
+            'name' => 'Kraft', 'desc' => 'Carte en papier kraft, tampons à l\'encre, écriture manuscrite. Café, boulangerie.',
+            'fonts' => 'karla:400,500,700|caveat:600,700', 'fonts_ar' => 'cairo:400,600,700|reem-kufi:500,700',
+            'preview' => ['#efe6d6', '#c8a477', '#3b2a1a'],
+        ],
+        'pop' => [
+            'name' => 'Pop', 'desc' => 'Couleurs franches, contours noirs épais. Snack, glacier, jeunes clients.',
+            'fonts' => 'rubik:400,500,700,800,900', 'fonts_ar' => 'rubik:400,500,700,800,900',
+            'preview' => ['tint', 'brand', '#111111'],
+        ],
+        'elegant' => [
+            'name' => 'Élégant', 'desc' => 'Ivoire et noir, filets fins, typographie raffinée. Beauté, parfumerie.',
+            'fonts' => 'jost:400,500,600|cormorant-garamond:500,600,700', 'fonts_ar' => 'amiri:400,700',
+            'preview' => ['#f8f5ef', '#16130f', '#1f1b16'],
+        ],
+        'aurore' => [
+            'name' => 'Aurore', 'desc' => 'Page entière à votre couleur, panneaux en verre dépoli. Moderne : sport, téléphonie.',
+            'fonts' => 'outfit:400,500,600,700,800', 'fonts_ar' => 'tajawal:400,500,700,800',
+            'preview' => ['brand', 'glass', '#ffffff'],
+        ],
+    ],
+
+    /*
      * Formules. null = illimité.
      *  - max_customers : nombre de clients (cartes) au maximum
      *  - stats         : statistiques détaillées (sinon : chiffres du jour)
      *  - relaunch      : liste « clients à relancer » + messages WhatsApp
      *  - links         : avis Google et réseaux sociaux sur la carte
      *  - push          : notifications sur le téléphone des clients (message à tous + rappels automatiques)
+     *  - themes        : thèmes de la page client proposés (null = tous)
      *  - branding      : mention « Carte par 01Fidélité » sur la carte client
      * À l'échéance, le commerce repasse sur la formule « fallback_plan » au lieu d'être coupé.
      */
@@ -42,6 +86,7 @@ return [
             'relaunch' => false,
             'links' => false,
             'push' => false,
+            'themes' => ['classique', 'minimal'],
             'branding' => true,
         ],
         'essentiel' => [
@@ -53,6 +98,7 @@ return [
             'relaunch' => false,
             'links' => true,
             'push' => true,
+            'themes' => ['classique', 'minimal', 'nuit', 'kraft'],
             'branding' => false,
         ],
         'pro' => [
@@ -64,6 +110,7 @@ return [
             'relaunch' => true,
             'links' => true,
             'push' => true,
+            'themes' => null,        // tous
             'branding' => false,
         ],
     ],

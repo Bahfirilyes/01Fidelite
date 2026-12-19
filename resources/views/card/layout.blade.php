@@ -11,10 +11,13 @@
     <link rel="icon" href="{{ $shop->iconUrl() ?? asset('img/favicon.png') }}">
     <link rel="apple-touch-icon" href="{{ $shop->iconUrl() ?? asset('img/apple-touch-icon.png') }}">
     <link rel="preconnect" href="https://fonts.bunny.net">
-    <link href="https://fonts.bunny.net/css?family=plus-jakarta-sans:400,600,700,800|cairo:400,600,700,800&display=swap" rel="stylesheet">
+    <link href="https://fonts.bunny.net/css?family={{ $themeFonts ?? 'plus-jakarta-sans:400,600,700,800|cairo:400,600,700,800' }}&display=swap" rel="stylesheet">
     @vite(['resources/css/card.css', 'resources/js/card.js'])
 </head>
-<body style="--c: {{ $shop->color }}">
+<body class="t-{{ $theme ?? 'classique' }}" style="--c: {{ $shop->color }}">
+@if (! empty($themePreview))
+    <p class="preview-bar" lang="fr" dir="ltr">Aperçu du thème « {{ $themePreview }} » : vos clients voient toujours votre thème actuel.@if ($themeLocked) Ce thème n'est pas inclus dans votre formule.@endif</p>
+@endif
 <div class="wrap">
     <header class="top">
         @hasSection('hero_logo')
