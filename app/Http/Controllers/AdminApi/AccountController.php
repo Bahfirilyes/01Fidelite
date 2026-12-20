@@ -24,6 +24,7 @@ class AccountController extends Controller
     {
         return [
             'product' => ['key' => 'fidelite', 'name' => '01Fidélité', 'account' => 'commerce', 'accounts' => 'commerces'],
+            'delete_warning' => 'Le commerce, ses clients et leurs tampons seront effacés. Les cartes de fidélité des clients et l\'affiche QR imprimée ne fonctionneront plus.',
             'plans' => collect(config('fidelite.plans'))->map(fn ($p) => ['name' => $p['name'], 'tagline' => $p['tagline'] ?? ''])->all(),
             'trial_days' => (int) config('fidelite.trial_days'),
             'trial_plan' => config('fidelite.trial_plan'),
@@ -151,11 +152,25 @@ class AccountController extends Controller
     }
 
     /** Lien de connexion à usage unique (2 minutes) vers l'espace du commerçant. */
-    public function impersonate(Shop $shop)
+    /** Un seul compte (espace client 01Solutions : cartes « Mes produits »). */
+    public function show(Shop $shop)
+    {
+        return ['account' => $this->present($shop)];
+    }
+
+    /**
+     * Lien de connexion signé (2 min, usage unique) au tableau de bord du client.
+     * portal=1 : ouvert par le client lui-même depuis son espace 01Solutions (pas de bandeau « mode administrateur »).
+     */
+    public function impersonate(Request $request, Shop $shop)
     {
         abort_unless($shop->owner, 404);
+        $params = ['user' => $shop->owner->id, 'n' => Str::random(24)];
+        if ($request->boolean('portal')) {
+            $params['portal'] = 1;
+        }
 
-        return ['url' => URL::temporarySignedRoute('sso', now()->addMinutes(2), ['user' => $shop->owner->id, 'n' => Str::random(24)])];
+        return ['url' => URL::temporarySignedRoute('sso', now()->addMinutes(2), $params)];
     }
 
     public function destroy(Request $request, Shop $shop)

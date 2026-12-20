@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 
 /**
- * Connexion de l'admin central dans l'espace d'un client (« Ouvrir son espace »).
+ * Connexion depuis l'admin central (« Ouvrir son espace ») ou depuis l'espace client 01Solutions (portal=1).
  * Le lien est signé, valable 2 minutes et utilisable une seule fois.
  */
 class SsoController extends Controller
@@ -20,7 +20,8 @@ class SsoController extends Controller
 
         Auth::login($user);
         $request->session()->regenerate();
-        $request->session()->put('impersonated', true);
+        // depuis l'espace client 01Solutions : le client lui-même ; sinon l'admin central (mode administrateur)
+        $request->session()->put($request->boolean('portal') ? 'portal' : 'impersonated', true);
 
         return redirect()->route('dashboard');
     }

@@ -38,6 +38,8 @@ Essai : formule Pro pendant `trial_days`. **À l'échéance, le commerce repasse
 - Espace › **Notifications** : message à tous les clients (1 par jour), ou à un client (« Notifier » dans la liste, 🔔 = abonné) ; historique.
 - **Rappels automatiques** (chaque jour vers 11 h, dans la langue du client, un seul entre deux visites) : cadeau prêt non récupéré (après 3 j),
   plus qu'un tampon (après 2 j), client absent (après `absent_days`). Désactivables par le commerçant.
+- **Textes des rappels modifiables** par le commerçant, dans chaque langue de sa carte (`shops.push_texts`), avec les variables
+  `{prénom}`, `{tampons}`, `{total}`, `{cadeau}`, `{commerce}`. Champ vide = texte par défaut (`lang/*/card.php`, `auto_*`).
 - Gratuit, sans fournisseur : clés VAPID générées par `php artisan fidelite:vapid` (dans `.env`). Ne pas les changer ensuite : les abonnements existants seraient perdus.
 - Commande : `php artisan fidelite:push-auto` (planifiée ; repli automatique à la première visite après 11 h).
 - Serveur sans IPv6 fonctionnel : `PUSH_FORCE_IPV4=true`. Production : HTTPS obligatoire.

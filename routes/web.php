@@ -58,6 +58,7 @@ Route::middleware(['auth', 'shop'])->prefix('dashboard')->group(function () {
     Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
     Route::post('/notifications', [NotificationController::class, 'send'])->middleware('throttle:20,1')->name('notifications.send');
     Route::put('/notifications/auto', [NotificationController::class, 'auto'])->name('notifications.auto');
+    Route::put('/notifications/textes', [NotificationController::class, 'texts'])->name('notifications.texts');
 
     Route::get('/scanner', [ScanController::class, 'index'])->name('scan.index');
 

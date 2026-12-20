@@ -53,6 +53,12 @@
             <button type="button" data-toggle-nav class="btn btn-sm bg-white/10 hover:bg-white/20" aria-controls="side">Menu</button>
         </header>
 
+        @if (session('portal'))
+            <div class="sticky top-0 z-40 flex items-center gap-3 bg-navy px-4 py-2 text-sm font-semibold text-white max-lg:top-16">
+                <a href="{{ rtrim(config('services.admin_api.admin_url'), '/') }}/espace" class="inline-flex items-center gap-1.5 rounded-lg bg-white/10 px-3 py-1 hover:bg-white/20">← Mon espace 01Solutions</a>
+                <span class="text-[#b9c8de] max-sm:hidden">Tous vos produits avec un seul compte</span>
+            </div>
+        @endif
         @if (session('impersonated'))
             <div class="sticky top-0 z-40 flex flex-wrap items-center justify-center gap-3 bg-amber-400 px-4 py-2 text-sm font-semibold text-navy max-lg:top-16">
                 Vous êtes dans l'espace de « {{ $shop->name ?? $user->name }} » (mode administrateur).

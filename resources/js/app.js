@@ -81,3 +81,29 @@ if (defaultLocale) {
     boxes.forEach((b) => b.addEventListener('change', sync));
     sync();
 }
+
+// Textes des rappels : insérer une variable {…} dans le dernier champ utilisé, ou partir du texte proposé
+let tokenTarget = null;
+document.addEventListener('focusin', (e) => { if (e.target.matches('[data-token-target]')) tokenTarget = e.target; });
+document.addEventListener('click', (e) => {
+    const tok = e.target.closest('[data-insert-token]');
+    if (tok) {
+        const t = tokenTarget || document.querySelector('[data-token-target]');
+        if (!t) return;
+        const [a, b] = [t.selectionStart ?? t.value.length, t.selectionEnd ?? t.value.length];
+        const before = t.value.slice(0, a), after = t.value.slice(b);
+        const v = (before && !/\s$/.test(before) ? ' ' : '') + tok.dataset.insertToken + (after && !/^[\s.,!?:;)،؟]/.test(after) ? ' ' : '');
+        if (t.value.length - (b - a) + v.length > t.maxLength) return;
+        t.setRangeText(v, a, b, 'end');
+        t.focus();
+        t.dispatchEvent(new Event('input', { bubbles: true }));
+        return;
+    }
+    const fill = e.target.closest('[data-fill-default]');
+    if (fill) {
+        const t = document.querySelector(fill.dataset.fillDefault);
+        if (!t.value.trim()) t.value = t.placeholder;
+        t.focus();
+        t.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+});

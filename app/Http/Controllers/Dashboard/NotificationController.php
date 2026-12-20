@@ -75,6 +75,41 @@ class NotificationController extends Controller
         return back()->with('status', $shop->push_auto ? 'Rappels automatiques activés.' : 'Rappels automatiques désactivés.');
     }
 
+    /** Textes des rappels automatiques, écrits par le commerçant (vide = texte par défaut). */
+    public function texts(Request $request)
+    {
+        $shop = $request->attributes->get('shop');
+        abort_unless($shop->allows('push'), 403);
+        $kinds = array_keys(self::KINDS);
+        $data = $request->validate([
+            'texts' => ['array'],
+            'texts.*' => ['array'],
+            'texts.*.*' => ['nullable', 'string', 'max:160'],
+        ], [], ['texts.*.*' => 'texte']);
+
+        $texts = [];
+        foreach ($kinds as $kind) {
+            foreach ($shop->activeLocales() as $l) {
+                $v = trim((string) ($data['texts'][$kind][$l] ?? ''));
+                // un texte identique au texte par défaut n'est pas enregistré : il suivra les mises à jour
+                if ($v !== '' && $v !== Customer::defaultAutoText($kind, $l)) {
+                    $texts[$kind][$l] = $v;
+                }
+            }
+        }
+        // les langues désactivées gardent leurs textes, pour le jour où elles sont réactivées
+        foreach ($shop->push_texts ?? [] as $kind => $byLocale) {
+            foreach ($byLocale as $l => $v) {
+                if (in_array($kind, $kinds, true) && ! in_array($l, $shop->activeLocales(), true)) {
+                    $texts[$kind][$l] = $v;
+                }
+            }
+        }
+        $shop->update(['push_texts' => $texts ?: null]);
+
+        return redirect()->to(route('notifications.index').'#textes')->with('status', 'Textes des rappels enregistrés.');
+    }
+
     private function broadcastsLeft($shop): int
     {
         $max = (int) config('fidelite.push.broadcast_per_day', 1);
@@ -83,15 +118,25 @@ class NotificationController extends Controller
     }
 
     /** Exemples des rappels automatiques, avec un client fictif. */
+    /** Rappels automatiques, dans l'ordre de priorité. */
+    private const KINDS = ['ready' => 'Cadeau prêt mais pas récupéré', 'one_left' => 'Plus qu\'un tampon', 'absent' => 'Client absent'];
+
     private function examples($shop): array
     {
         $demo = (new Customer(['name' => 'Amel', 'locale' => $shop->activeDefaultLocale()]))->setRelation('shop', $shop);
-        $demo->stamps = max(1, $shop->stamps_required - 4);
-
-        return [
-            'ready' => ['Cadeau prêt mais pas récupéré', config('fidelite.push.ready_after_days').' jours après avoir rempli sa carte', $demo->autoPushBody('ready')],
-            'one_left' => ['Plus qu\'un tampon', config('fidelite.push.one_left_after_days').' jours après son avant-dernier tampon', $demo->autoPushBody('one_left')],
-            'absent' => ['Client absent', 'Pas venu depuis '.config('fidelite.absent_days').' jours', $demo->autoPushBody('absent')],
+        $when = [
+            'ready' => config('fidelite.push.ready_after_days').' jours après avoir rempli sa carte',
+            'one_left' => config('fidelite.push.one_left_after_days').' jours après son avant-dernier tampon',
+            'absent' => 'Pas venu depuis '.config('fidelite.absent_days').' jours',
         ];
+        $stamps = ['ready' => $shop->stamps_required, 'one_left' => $shop->stamps_required - 1, 'absent' => max(1, $shop->stamps_required - 4)];
+
+        $out = [];
+        foreach (self::KINDS as $kind => $title) {
+            $demo->stamps = $stamps[$kind];
+            $out[$kind] = [$title, $when[$kind], $demo->autoPushBody($kind)];
+        }
+
+        return $out;
     }
 }

@@ -19,7 +19,7 @@ class Shop extends Model
     protected $fillable = [
         'name', 'slug', 'activity', 'phone', 'whatsapp', 'address', 'wilaya', 'logo_path', 'color', 'theme', 'stamp_icon',
         'locales', 'default_locale', 'stamps_required', 'reward', 'stamp_method', 'stamp_code',
-        'cooldown_minutes', 'welcome_stamp', 'push_auto', 'google_review_url', 'instagram', 'facebook', 'tiktok', 'website',
+        'cooldown_minutes', 'welcome_stamp', 'push_auto', 'push_texts', 'google_review_url', 'instagram', 'facebook', 'tiktok', 'website',
         'plan', 'expires_at', 'is_active',
     ];
 
@@ -33,6 +33,7 @@ class Shop extends Model
             'stamp_code' => 'encrypted',
             'welcome_stamp' => 'boolean',
             'push_auto' => 'boolean',
+            'push_texts' => 'array',
             'is_active' => 'boolean',
             'expires_at' => 'date',
             'stamps_required' => 'integer',

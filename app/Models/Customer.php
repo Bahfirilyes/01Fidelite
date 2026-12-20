@@ -126,17 +126,39 @@ class Customer extends Model
     }
 
     /** Texte d'un rappel automatique, dans la langue du client. */
+    /** Variables utilisables dans les textes des rappels, avec leur explication pour le commerçant. */
+    public const PUSH_TOKENS = [
+        '{prénom}' => 'Le prénom du client, tel qu\'il l\'a donné en créant sa carte.',
+        '{tampons}' => 'Le nombre de tampons que le client a déjà sur sa carte.',
+        '{total}' => 'Le nombre de tampons nécessaires pour le cadeau (réglé dans Ma carte de fidélité).',
+        '{cadeau}' => 'Le cadeau offert, dans la langue du client (réglé dans Ma carte de fidélité).',
+        '{commerce}' => 'Le nom de votre commerce.',
+    ];
+
+    /**
+     * Texte d'un rappel automatique, dans la langue du client :
+     * celui écrit par le commerçant, sinon le texte par défaut.
+     */
     public function autoPushBody(string $kind): string
     {
         $shop = $this->shop;
         $locale = in_array($this->locale, $shop->activeLocales(), true) ? $this->locale : $shop->activeDefaultLocale();
+        $text = trim((string) ($shop->push_texts[$kind][$locale] ?? '')) ?: self::defaultAutoText($kind, $locale);
 
-        return __('card.auto_'.$kind, [
-            'name' => $this->name,
-            'n' => $this->stamps,
-            'total' => $shop->stamps_required,
-            'reward' => $shop->tr('reward', $locale, $shop->activeDefaultLocale()),
-        ], $locale);
+        return trim(strtr($text, [
+            '{prénom}' => $this->name,
+            '{prenom}' => $this->name,
+            '{tampons}' => (string) $this->stamps,
+            '{total}' => (string) $shop->stamps_required,
+            '{cadeau}' => $shop->tr('reward', $locale, $shop->activeDefaultLocale()),
+            '{commerce}' => $shop->name,
+        ]));
+    }
+
+    /** Texte par défaut d'un rappel, avec les variables {…} (sert aussi d'exemple dans le formulaire). */
+    public static function defaultAutoText(string $kind, string $locale): string
+    {
+        return strtr(__('card.auto_'.$kind, [], $locale), [':name' => '{prénom}', ':n' => '{tampons}', ':total' => '{total}', ':reward' => '{cadeau}']);
     }
 
     /** Client à relancer : absent depuis longtemps, ou à un tampon du cadeau. */

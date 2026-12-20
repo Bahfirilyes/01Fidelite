@@ -10,6 +10,7 @@ Route::middleware(AdminApiToken::class)->prefix('admin')->group(function () {
     Route::get('/meta', [AccountController::class, 'meta']);
     Route::get('/accounts', [AccountController::class, 'index']);
     Route::post('/accounts', [AccountController::class, 'store']);
+    Route::get('/accounts/{shop}', [AccountController::class, 'show']);
     Route::put('/accounts/{shop}', [AccountController::class, 'update']);
     Route::post('/accounts/{shop}/extend', [AccountController::class, 'extend']);
     Route::post('/accounts/{shop}/password', [AccountController::class, 'resetPassword']);

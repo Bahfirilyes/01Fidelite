@@ -82,6 +82,56 @@
                 </div>
             @endif
         </section>
+
+        <form method="post" action="{{ route('notifications.texts') }}" class="card grid gap-5 p-6" id="textes">
+            @csrf @method('put')
+            <div>
+                <h2 class="font-extrabold text-navy">Textes des rappels automatiques</h2>
+                <p class="mt-1 text-sm text-muted">Écrivez vos propres messages, dans chaque langue de votre carte. Laissez un champ vide pour garder le texte proposé. 160 caractères maximum.</p>
+                @php
+                    $tokenExamples = [
+                        '{prénom}' => 'Amel',
+                        '{tampons}' => (string) max(1, $shop->stamps_required - 4),
+                        '{total}' => (string) $shop->stamps_required,
+                        '{cadeau}' => $shop->tr('reward', $shop->activeDefaultLocale(), $shop->activeDefaultLocale()),
+                        '{commerce}' => $shop->name,
+                    ];
+                @endphp
+                <div class="mt-3 rounded-xl bg-soft p-3">
+                    <p class="text-sm font-bold text-navy">Variables</p>
+                    <p class="text-xs text-muted">Écrivez-les avec les accolades { }. Elles sont remplacées par les informations de chaque client au moment de l'envoi. Cliquez sur une variable pour l'insérer dans le dernier champ utilisé.</p>
+                    <dl class="mt-2 grid gap-2 text-sm">
+                        @foreach (\App\Models\Customer::PUSH_TOKENS as $token => $help)
+                            <div class="grid gap-x-3 gap-y-0.5 sm:grid-cols-[110px_1fr]">
+                                <dt><button type="button" class="rounded-md border border-line bg-white px-1.5 py-0.5 font-mono text-xs font-semibold text-navy hover:border-brand" data-insert-token="{{ $token }}">{{ $token }}</button></dt>
+                                <dd class="text-muted">{{ $help }} <span class="whitespace-nowrap text-xs">Ex. : <b class="text-navy" dir="auto">{{ $tokenExamples[$token] }}</b></span></dd>
+                            </div>
+                        @endforeach
+                    </dl>
+                    <p class="mt-2 text-xs text-muted"><b class="text-navy">Exemple</b> : « Bonjour {prénom}, vous avez {tampons} tampons sur {total} ! » sera reçu comme « Bonjour Amel, vous avez {{ $tokenExamples['{tampons}'] }} tampons sur {{ $tokenExamples['{total}'] }} ! ». Une variable mal écrite s'affiche telle quelle : vérifiez l'exemple à droite après avoir enregistré.</p>
+                </div>
+            </div>
+            @foreach ($examples as $kind => [$title, $when, $text])
+                <fieldset class="grid gap-2 rounded-xl border border-line p-4">
+                    <legend class="px-1"><b class="text-navy">{{ $title }}</b> <span class="text-xs text-muted">· {{ $when }}</span></legend>
+                    @foreach ($shop->activeLocales() as $l)
+                        @php
+                            $default = \App\Models\Customer::defaultAutoText($kind, $l);
+                            $id = "text-$kind-$l";
+                        @endphp
+                        <div class="flex items-start gap-2">
+                            <label for="{{ $id }}" class="mt-2.5 w-7 shrink-0 text-xs font-bold uppercase text-muted">{{ $l }}</label>
+                            <div class="min-w-0 flex-1">
+                                <textarea class="input" id="{{ $id }}" name="texts[{{ $kind }}][{{ $l }}]" rows="2" maxlength="160" dir="{{ $l === 'ar' ? 'rtl' : 'ltr' }}" placeholder="{{ $default }}" data-count="#{{ $id }}-count" data-token-target>{{ old("texts.$kind.$l", $shop->push_texts[$kind][$l] ?? '') }}</textarea>
+                                <div class="mt-0.5 flex justify-between gap-2 text-[11px] text-muted"><button type="button" class="font-semibold text-brand hover:underline" data-fill-default="#{{ $id }}">Partir du texte proposé</button><span id="{{ $id }}-count"></span></div>
+                                @error("texts.$kind.$l")<p class="error">{{ $message }}</p>@enderror
+                            </div>
+                        </div>
+                    @endforeach
+                </fieldset>
+            @endforeach
+            <div><button class="btn">Enregistrer les textes</button></div>
+        </form>
     </div>
 
     <aside class="grid content-start gap-6">
