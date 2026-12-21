@@ -15,6 +15,9 @@ use RuntimeException;
  */
 class GoogleWallet
 {
+    /** Google refuse certaines adresses IPv6 de serveurs (403 même sans identifiants) : on passe en IPv4. */
+    private const NET = ['force_ip_resolve' => 'v4'];
+
     private const API = 'https://walletobjects.googleapis.com/walletobjects/v1/';
 
     private const SCOPE = 'https://www.googleapis.com/auth/wallet_object.issuer';
@@ -155,7 +158,7 @@ class GoogleWallet
 
     private static function api(): \Illuminate\Http\Client\PendingRequest
     {
-        return Http::withToken(self::accessToken())->acceptJson()->timeout(15);
+        return Http::withToken(self::accessToken())->withOptions(self::NET)->acceptJson()->timeout(15);
     }
 
     private static function accessToken(): string
@@ -171,7 +174,7 @@ class GoogleWallet
                 'exp' => $now + 3600,
             ], $key['private_key']);
 
-            $res = Http::asForm()->timeout(15)->post($key['token_uri'] ?? 'https://oauth2.googleapis.com/token', [
+            $res = Http::asForm()->withOptions(self::NET)->timeout(15)->post($key['token_uri'] ?? 'https://oauth2.googleapis.com/token', [
                 'grant_type' => 'urn:ietf:params:oauth:grant-type:jwt-bearer',
                 'assertion' => $assertion,
             ]);
