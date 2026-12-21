@@ -16,19 +16,25 @@ use function Illuminate\Support\defer;
 class Wallet
 {
     /** Option incluse dans la formule du commerce et au moins un service configuré sur le serveur. */
+    /** Fonction activée sur ce serveur (FIDELITE_WALLET=true) ? */
+    public static function active(): bool
+    {
+        return (bool) config('fidelite.wallet.enabled');
+    }
+
     public static function enabled(Shop $shop): bool
     {
-        return $shop->allows('wallet') && (GoogleWallet::configured() || AppleWallet::configured());
+        return self::active() && $shop->allows('wallet') && (GoogleWallet::configured() || AppleWallet::configured());
     }
 
     public static function google(Shop $shop): bool
     {
-        return $shop->allows('wallet') && GoogleWallet::configured();
+        return self::active() && $shop->allows('wallet') && GoogleWallet::configured();
     }
 
     public static function apple(Shop $shop): bool
     {
-        return $shop->allows('wallet') && AppleWallet::configured();
+        return self::active() && $shop->allows('wallet') && AppleWallet::configured();
     }
 
     /* ---------- Textes ---------- */
@@ -105,7 +111,7 @@ class Wallet
     /** Carte du client modifiée (tampon, cadeau) : Google et Apple sont prévenus. */
     public static function customerChanged(Customer $customer): void
     {
-        if (! $customer->wallet_google_at && ! $customer->wallet_apple_at) {
+        if (! self::active() || (! $customer->wallet_google_at && ! $customer->wallet_apple_at)) {
             return;
         }
         $customer->forceFill(['wallet_updated_at' => now()])->saveQuietly();
@@ -122,6 +128,9 @@ class Wallet
     /** Commerce modifié (nom, logo, couleur, cadeau, position, alerte) : toutes ses cartes sont mises à jour. */
     public static function shopChanged(Shop $shop): void
     {
+        if (! self::active()) {
+            return;
+        }
         $customers = $shop->customers()->where(fn ($q) => $q->whereNotNull('wallet_google_at')->orWhereNotNull('wallet_apple_at'))->get();
         if ($customers->isEmpty()) {
             return;
@@ -151,6 +160,9 @@ class Wallet
      */
     public static function message(Collection $customers, string $title, string $body): array
     {
+        if (! self::active()) {
+            return [];
+        }
         $targets = $customers->filter(fn (Customer $c) => ($c->wallet_google_at || $c->wallet_apple_at) && $c->shop->allows('wallet'))->values();
         if ($targets->isEmpty()) {
             return [];

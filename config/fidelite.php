@@ -167,6 +167,8 @@ return [
      * Fichiers de clés : à placer dans storage/app/private/wallet/ (jamais dans public/ ni dans git).
      */
     'wallet' => [
+        // Interrupteur général : cartes Apple / Google Wallet et alerte de proximité (en pause par défaut)
+        'enabled' => (bool) env('FIDELITE_WALLET', false),
         'org_name' => env('WALLET_ORG_NAME', '01Fidélité'),
         'google' => [
             'issuer_id' => env('GOOGLE_WALLET_ISSUER_ID'),

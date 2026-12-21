@@ -6,6 +6,15 @@
 
     <form method="post" action="{{ route('register') }}" class="mt-8 grid gap-5">
         @csrf
+        @foreach (['color', 'stamps', 'reward', 'lang'] as $f)
+            @if (filled(old($f, $draft[$f] ?? null)))<input type="hidden" name="{{ $f }}" value="{{ old($f, $draft[$f] ?? null) }}">@endif
+        @endforeach
+        @if (filled($draft['stamps'] ?? null) || filled($draft['reward'] ?? null))
+            <p class="rounded-xl bg-brand/5 border border-brand/15 px-4 py-3 text-sm text-navy">
+                @if (filled($draft['color'] ?? null))<span class="inline-block w-3 h-3 rounded-full align-middle me-1" style="background: {{ $draft['color'] }}"></span>@endif
+                Votre carte est prête : {{ $draft['stamps'] ?? 10 }} tampons{{ filled($draft['reward'] ?? null) ? ', cadeau « '.$draft['reward'].' »' : '' }}. Vous pourrez tout modifier ensuite.
+            </p>
+        @endif
         @foreach ([
             ['shop', 'Nom du commerce', 'text', 'organization'],
             ['name', 'Votre nom', 'text', 'name'],
@@ -14,7 +23,7 @@
         ] as [$f, $label, $type, $ac])
             <div>
                 <label class="label" for="{{ $f }}">{{ $label }}</label>
-                <input class="input" id="{{ $f }}" name="{{ $f }}" type="{{ $type }}" value="{{ old($f) }}" required autocomplete="{{ $ac }}">
+                <input class="input" id="{{ $f }}" name="{{ $f }}" type="{{ $type }}" value="{{ old($f, $f === 'shop' ? ($draft['shop'] ?? '') : '') }}" required autocomplete="{{ $ac }}">
                 @error($f)<p class="error">{{ $message }}</p>@enderror
             </div>
         @endforeach
@@ -22,7 +31,7 @@
             <label class="label" for="activity">Activité</label>
             <select class="input" id="activity" name="activity">
                 <option value="">Choisir…</option>
-                @foreach (config('fidelite.activities') as $k => $v)<option value="{{ $k }}" @selected(old('activity') === $k)>{{ $v }}</option>@endforeach
+                @foreach (config('fidelite.activities') as $k => $v)<option value="{{ $k }}" @selected(old('activity', $draft['activity'] ?? null) === $k)>{{ $v }}</option>@endforeach
             </select>
             @error('activity')<p class="error">{{ $message }}</p>@enderror
         </div>

@@ -79,6 +79,7 @@
             </div>
         </section>
 
+        @if (\App\Services\Wallet\Wallet::active())
         <section class="card grid gap-5 p-6" id="wallet">
             <div class="flex items-center gap-2"><h2 class="font-extrabold text-navy">Carte Wallet et alerte de proximité</h2>@unless($shop->allows('wallet'))<span class="pro">Essentiel</span>@endunless</div>
             @if (! $shop->allows('wallet'))
@@ -130,6 +131,7 @@
                 </script>
             @endif
         </section>
+        @endif
 
         <section class="card grid gap-5 p-6">
             <div class="flex items-center gap-2"><h2 class="font-extrabold text-navy">Avis et réseaux sociaux</h2>@unless($shop->allows('links'))<span class="pro">Essentiel</span>@endunless</div>

@@ -16,9 +16,26 @@ class RegisterController extends Controller
         abort_unless(config('fidelite.registration'), 404);
     }
 
-    public function show()
+    /** La démo du site vitrine envoie ici la carte dessinée (?shop=&activity=&color=&stamps=&reward=&lang=). */
+    public function show(Request $request)
     {
-        return view('auth.register');
+        $draft = validator($request->only(self::DRAFT), $this->draftRules())->valid();
+
+        return view('auth.register', ['draft' => $draft]);
+    }
+
+    private const DRAFT = ['shop', 'activity', 'color', 'stamps', 'reward', 'lang'];
+
+    private function draftRules(): array
+    {
+        return [
+            'shop' => ['string', 'max:120'],
+            'activity' => [Rule::in(array_keys(config('fidelite.activities')))],
+            'color' => ['regex:/^#[0-9a-fA-F]{6}$/'],
+            'stamps' => ['integer', 'min:3', 'max:20'],
+            'reward' => ['string', 'max:80'],
+            'lang' => [Rule::in(['fr', 'ar', 'en'])],
+        ];
     }
 
     public function store(Request $request, ShopFactory $factory)
@@ -30,6 +47,10 @@ class RegisterController extends Controller
             'whatsapp' => ['required', 'string', 'max:20'],
             'email' => ['required', 'email', 'max:190', 'unique:users,email'],
             'password' => ['required', 'confirmed', Password::min(8)],
+            'color' => ['nullable', 'regex:/^#[0-9a-fA-F]{6}$/'],
+            'stamps' => ['nullable', 'integer', 'min:3', 'max:20'],
+            'reward' => ['nullable', 'string', 'max:80'],
+            'lang' => ['nullable', Rule::in(['fr', 'ar', 'en'])],
         ], [], ['shop' => 'nom du commerce', 'activity' => 'activité', 'name' => 'votre nom']);
 
         $user = $factory->create([
@@ -39,6 +60,10 @@ class RegisterController extends Controller
             'email' => $data['email'],
             'password' => $data['password'],
             'whatsapp' => $data['whatsapp'],
+            'color' => $data['color'] ?? null,
+            'stamps_required' => $data['stamps'] ?? null,
+            'reward_text' => $data['reward'] ?? null,
+            'reward_locale' => $data['lang'] ?? 'fr',
         ])->owner;
 
         Auth::login($user);

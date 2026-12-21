@@ -81,13 +81,31 @@
         </section>
     @endif
 
-    @if (\App\Services\Wallet\Wallet::enabled($shop))
-        @php($ios = (bool) preg_match('/iPhone|iPad|iPod/i', (string) request()->userAgent()))
+    @php($ios = (bool) preg_match('/iPhone|iPad|iPod/i', (string) request()->userAgent()))
+    {{-- Installer la carte sur l'écran d'accueil (Android : bouton natif si le navigateur le propose ; iPhone : 3 gestes) --}}
+    <section class="install" data-install data-sw="{{ asset('sw.js') }}">
+        <div class="install-head">
+            <img src="{{ $shop->iconUrl() ?? asset('img/apple-touch-icon.png') }}" alt="" width="48" height="48">
+            <div><b>{{ __('card.install_title') }}</b><p>{{ __('card.install_text', ['shop' => $shop->name]) }}</p></div>
+        </div>
+        <button type="button" class="btn install-btn" data-install-btn hidden>{{ __('card.install_btn') }}</button>
+        <ol class="install-ios" data-install-ios @unless($ios) hidden @endunless>
+            <li><span>1</span>{{ __('card.install_ios_1') }} <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M8 7l4-4 4 4M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg></li>
+            <li><span>2</span>{{ __('card.install_ios_2') }} <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/></svg></li>
+            <li><span>3</span>{{ __('card.install_ios_3') }}</li>
+        </ol>
+        <p class="install-android hint" data-install-android @if($ios) hidden @endif>{{ __('card.install_android') }}</p>
+        <p class="install-done" data-install-done hidden>✓ {{ __('card.install_done') }}</p>
+    </section>
+
+    {{-- Google Wallet n'existe pas sur iPhone : sans Apple Wallet configuré, pas de section sur iPhone --}}
+    @php($wallets = array_values(array_filter($ios ? ['apple'] : ['google', 'apple'], fn ($w) => $w === 'apple' ? \App\Services\Wallet\Wallet::apple($shop) : \App\Services\Wallet\Wallet::google($shop))))
+    @if ($wallets)
         <section class="wallet">
             <b>{{ __('card.wallet_title') }}</b>
             <p>{{ __('card.wallet_text', ['shop' => $shop->name]) }}</p>
             <div class="wallet-btns">
-                @foreach ($ios ? ['apple', 'google'] : ['google', 'apple'] as $w)
+                @foreach ($wallets as $w)
                     @if ($w === 'apple' && \App\Services\Wallet\Wallet::apple($shop))
                         <a class="wallet-btn" href="{{ route('card.wallet.apple', [$shop->slug, $customer->token]) }}">
                             <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M16.4 12.6c0-2.5 2-3.7 2.1-3.8-1.2-1.7-3-1.9-3.6-1.9-1.5-.2-3 .9-3.8.9s-2-.9-3.3-.9C6.1 7 4.5 8 3.6 9.5c-1.8 3.2-.5 7.9 1.3 10.4.9 1.3 1.9 2.7 3.2 2.6 1.3-.1 1.8-.8 3.3-.8s2 .8 3.3.8c1.4 0 2.3-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9-.1 0-2.8-1.1-2.8-4.5zM14 5.2c.7-.8 1.2-2 1-3.2-1 .1-2.2.7-3 1.5-.6.7-1.2 1.9-1 3.1 1.1.1 2.3-.6 3-1.4z"/></svg>
@@ -135,11 +153,6 @@
         </section>
     @endif
 
-    <details class="home-tip">
-        <summary>{{ __('card.add_home') }}</summary>
-        <p>{{ __('card.add_home_ios') }}</p>
-        <p>{{ __('card.add_home_android') }}</p>
-    </details>
 
     <footer class="meta">
         <span>{{ __('card.member_since', ['date' => $customer->created_at->format('d/m/Y')]) }}</span>

@@ -46,6 +46,10 @@ Essai : formule Pro pendant `trial_days`. **À l'échéance, le commerce repasse
 
 ## Cartes Apple Wallet / Google Wallet et alerte de proximité
 
+**En pause** : désactivé tant que `FIDELITE_WALLET=true` n'est pas dans `.env`. En attendant, la carte client propose
+de l'installer sur l'écran d'accueil (bouton « Installer ma carte » sur Android, 3 gestes guidés sur iPhone).
+À la réactivation, faire Apple et Google ensemble.
+
 Option de formule `wallet` (Essentiel et Pro par défaut). Le client ajoute sa carte dans son Wallet depuis sa carte en ligne.
 Les tampons s'y mettent à jour seuls, les messages du commerce (message à tous, relance, rappels automatiques) y arrivent en
 notification, et le téléphone rappelle la carte quand le client passe près du commerce (position réglée dans

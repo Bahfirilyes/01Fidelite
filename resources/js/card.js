@@ -33,6 +33,37 @@ document.addEventListener('input', (e) => {
 // Petite vibration quand un tampon vient d'être ajouté
 if (document.querySelector('.stamp.new') && navigator.vibrate) navigator.vibrate([40, 60, 40]);
 
+// Installer la carte sur l'écran d'accueil
+const inst = document.querySelector('[data-install]');
+if (inst) {
+    const q = (s) => inst.querySelector(s);
+    const installed = () => {
+        q('[data-install-btn]').hidden = true;
+        q('[data-install-ios]').hidden = true;
+        q('[data-install-android]').hidden = true;
+        q('[data-install-done]').hidden = false;
+    };
+    // Déjà ouverte depuis l'icône : rien à proposer
+    if (matchMedia('(display-mode: standalone)').matches || navigator.standalone === true) inst.hidden = true;
+    let prompt = null;
+    window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        prompt = e;
+        q('[data-install-btn]').hidden = false;
+        q('[data-install-android]').hidden = true;
+    });
+    q('[data-install-btn]').addEventListener('click', async () => {
+        if (!prompt) return;
+        prompt.prompt();
+        const { outcome } = await prompt.userChoice;
+        prompt = null;
+        if (outcome === 'accepted') installed();
+    });
+    window.addEventListener('appinstalled', installed);
+    // Le service worker rend la carte installable sur Android
+    if ('serviceWorker' in navigator && inst.dataset.sw) navigator.serviceWorker.register(inst.dataset.sw).catch(() => {});
+}
+
 // Notifications : abonnement du téléphone du client (Web Push)
 const box = document.querySelector('[data-push]');
 if (box) initPush(box);

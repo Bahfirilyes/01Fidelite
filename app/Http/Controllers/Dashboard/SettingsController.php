@@ -71,7 +71,7 @@ class SettingsController extends Controller
         }
 
         // carte Wallet : position du commerce et texte de l'alerte, si la formule l'inclut
-        if ($shop->allows('wallet')) {
+        if (\App\Services\Wallet\Wallet::active() && $shop->allows('wallet')) {
             $values['latitude'] = isset($data['latitude']) ? round((float) $data['latitude'], 7) : null;
             $values['longitude'] = isset($data['longitude']) ? round((float) $data['longitude'], 7) : null;
             $values['wallet_text'] = collect($data['wallet_text'] ?? [])->only($locales)->map(fn ($t) => trim((string) $t))->filter()->all() ?: null;

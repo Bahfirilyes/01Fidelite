@@ -82,4 +82,12 @@ return [
     'wallet_card_link' => 'My card online',
     'wallet_new_stamp' => 'New stamp: %@',
     'wallet_near' => 'You\'re next to {commerce}! {tampons}/{total} stamps on your card.',
+    'install_title' => 'Install your card on your phone',
+    'install_text' => 'A :shop icon on your home screen: your card opens in one tap, no need to look for the link.',
+    'install_btn' => 'Install my card',
+    'install_android' => 'In the browser menu ⋮, tap “Add to Home screen” or “Install app”.',
+    'install_ios_1' => 'Tap the Share button',
+    'install_ios_2' => 'Choose “Add to Home Screen”',
+    'install_ios_3' => 'Tap “Add”',
+    'install_done' => 'Your card is installed on your home screen.',
 ];

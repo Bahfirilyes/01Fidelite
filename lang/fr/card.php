@@ -82,4 +82,12 @@ return [
     'wallet_card_link' => 'Ma carte en ligne',
     'wallet_new_stamp' => 'Nouveau tampon : %@',
     'wallet_near' => 'Vous êtes à côté de {commerce} ! {tampons}/{total} tampons sur votre carte.',
+    'install_title' => 'Installez votre carte sur votre téléphone',
+    'install_text' => 'Une icône :shop sur votre écran d\'accueil : votre carte s\'ouvre en un geste, sans chercher le lien.',
+    'install_btn' => 'Installer ma carte',
+    'install_android' => 'Dans le menu ⋮ du navigateur, touchez « Ajouter à l\'écran d\'accueil » ou « Installer l\'application ».',
+    'install_ios_1' => 'Touchez le bouton Partager',
+    'install_ios_2' => 'Choisissez « Sur l\'écran d\'accueil »',
+    'install_ios_3' => 'Touchez « Ajouter »',
+    'install_done' => 'Votre carte est installée sur votre écran d\'accueil.',
 ];

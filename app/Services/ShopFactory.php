@@ -11,11 +11,17 @@ use Illuminate\Support\Facades\DB;
 class ShopFactory
 {
     /**
-     * @param  array{shop:string,name:string,email:string,password:string,whatsapp:?string,activity?:?string,plan?:string,expires_at?:?string}  $data
+     * @param  array{shop:string,name:string,email:string,password:string,whatsapp:?string,activity?:?string,plan?:string,expires_at?:?string,color?:?string,stamps_required?:?int,reward_text?:?string,reward_locale?:string}  $data
+     *  color, stamps_required, reward_text : carte dessinée dans la démo du site vitrine
      */
     public function create(array $data): Shop
     {
-        return DB::transaction(function () use ($data) {
+        $reward = ['fr' => 'Un cadeau offert', 'ar' => 'هدية مجانية', 'en' => 'A free gift'];
+        if (! empty($data['reward_text'])) {
+            $reward[in_array($data['reward_locale'] ?? 'fr', ['fr', 'ar', 'en'], true) ? $data['reward_locale'] : 'fr'] = $data['reward_text'];
+        }
+
+        return DB::transaction(function () use ($data, $reward) {
             $user = User::create([
                 'name' => $data['name'],
                 'email' => $data['email'],
@@ -31,8 +37,8 @@ class ShopFactory
                 'phone' => $data['whatsapp'] ?? null,
                 'locales' => ['fr', 'ar'],
                 'default_locale' => 'fr',
-                'stamps_required' => 10,
-                'reward' => ['fr' => 'Un cadeau offert', 'ar' => 'هدية مجانية', 'en' => 'A free gift'],
+                'stamps_required' => $data['stamps_required'] ?? 10,
+                'reward' => $reward,
                 'stamp_method' => 'both',
                 'stamp_code' => Shop::newCode(),
                 'plan' => $data['plan'] ?? config('fidelite.trial_plan', 'pro'),
@@ -40,6 +46,9 @@ class ShopFactory
                     ? $data['expires_at']
                     : now()->addDays(config('fidelite.trial_days'))->toDateString(),
             ]);
+            if (! empty($data['color'])) {
+                $shop->color = $data['color'];
+            }
             $shop->owner()->associate($user)->save();
 
             return $shop;

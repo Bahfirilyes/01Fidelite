@@ -8,7 +8,7 @@
         ['Statistiques détaillées', $shop->allows('stats')],
         ['Avis Google et réseaux sociaux sur la carte', $shop->allows('links')],
         ['Notifications aux clients', $shop->allows('push')],
-        ['Carte Wallet et alerte de proximité', $shop->allows('wallet')],
+        ...(\App\Services\Wallet\Wallet::active() ? [['Carte Wallet et alerte de proximité', $shop->allows('wallet')]] : []),
         ['Clients à relancer sur WhatsApp', $shop->allows('relaunch')],
         ['Sans mention « 01Fidélité »', ! $shop->allows('branding')],
     ];
