@@ -26,6 +26,7 @@ class CardSettingsController extends Controller
             'stamp_method' => ['required', Rule::in(Shop::METHODS)],
             'cooldown_minutes' => ['required', 'integer', Rule::in([0, 30, 60, 180, 360, 720, 1440])],
             'welcome_stamp' => ['boolean'],
+            'referral' => ['boolean'],
             'stamp_icon' => ['sometimes', Rule::in(array_keys(config('fidelite.stamp_icons')))],
             'theme' => ['sometimes', Rule::in(array_filter(array_keys(config('fidelite.themes')), fn ($t) => $shop->planAllowsTheme($t)))],
         ], ['reward.*.required' => 'Indiquez le cadeau.', 'theme.in' => 'Ce thème n\'est pas inclus dans votre formule.'], ['stamps_required' => 'nombre de tampons', 'reward' => 'cadeau']);
@@ -36,6 +37,7 @@ class CardSettingsController extends Controller
             'stamp_method' => $data['stamp_method'],
             'cooldown_minutes' => $data['cooldown_minutes'],
             'welcome_stamp' => $request->boolean('welcome_stamp'),
+            'referral' => $shop->allows('referral') ? $request->boolean('referral') : $shop->referral,
             'theme' => $data['theme'] ?? $shop->theme,
             'stamp_icon' => ($data['stamp_icon'] ?? null) === 'logo' && ! $shop->logo_path ? $shop->stamp_icon : ($data['stamp_icon'] ?? $shop->stamp_icon),
         ]);

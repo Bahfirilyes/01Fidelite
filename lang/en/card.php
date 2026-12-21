@@ -90,4 +90,14 @@ return [
     'install_ios_2' => 'Choose “Add to Home Screen”',
     'install_ios_3' => 'Tap “Add”',
     'install_done' => 'Your card is installed on your home screen.',
+
+    'invited_by' => ':name invites you! Create your card, and on your first visit :name earns a stamp.',
+    'referral_title' => 'Invite a friend, earn a stamp',
+    'referral_text' => 'Your friend creates a card with your link. On their first visit, you earn a stamp.',
+    'referral_whatsapp' => 'Invite on WhatsApp',
+    'referral_share_btn' => 'Share the link',
+    'referral_copied' => 'Link copied: paste it in a message.',
+    'referral_count' => '{1} 1 friend came thanks to you|[2,*] :n friends came thanks to you',
+    'referral_share' => 'I recommend :shop! Get your free loyalty card here: :url',
+    'referral_push' => 'Thank you! :name came thanks to you: +1 stamp on your card.',
 ];

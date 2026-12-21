@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\Push;
 use App\Services\Wallet\Wallet;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -14,7 +15,7 @@ class Customer extends Model
 {
     protected $fillable = ['name', 'phone', 'locale'];
 
-    protected $hidden = ['token', 'wallet_auth'];
+    protected $hidden = ['token', 'wallet_auth', 'ref_code'];
 
     protected function casts(): array
     {
@@ -23,6 +24,7 @@ class Customer extends Model
             'total_stamps' => 'integer',
             'rewards_redeemed' => 'integer',
             'last_stamp_at' => 'datetime',
+            'referral_rewarded_at' => 'datetime',
             'last_relaunch_at' => 'datetime',
             'last_auto_push_at' => 'datetime',
             'wallet_google_at' => 'datetime',
@@ -44,6 +46,36 @@ class Customer extends Model
     public function events(): HasMany
     {
         return $this->hasMany(StampEvent::class);
+    }
+
+    /** Le client qui a partagé son lien de parrainage. */
+    public function referrer(): BelongsTo
+    {
+        return $this->belongsTo(Customer::class, 'referred_by');
+    }
+
+    /** Les amis venus grâce au lien de ce client. */
+    public function referrals(): HasMany
+    {
+        return $this->hasMany(Customer::class, 'referred_by');
+    }
+
+    /** Code public du lien de parrainage (créé à la première demande ; distinct du jeton secret de la carte). */
+    public function refCode(): string
+    {
+        if (! $this->ref_code) {
+            do {
+                $code = Str::lower(Str::random(8));
+            } while (static::where('ref_code', $code)->exists());
+            $this->forceFill(['ref_code' => $code])->saveQuietly();
+        }
+
+        return $this->ref_code;
+    }
+
+    public function referralUrl(): string
+    {
+        return route('card.join', [$this->shop->slug, 'ref' => $this->refCode()]);
     }
 
     public function pushSubscriptions(): HasMany
@@ -89,6 +121,41 @@ class Customer extends Model
             $this->events()->create(['shop_id' => $this->shop_id, 'type' => 'stamp', 'method' => $method]);
         });
         Wallet::customerChanged($this);
+
+        if (in_array($method, self::VISIT_METHODS, true)) {
+            $this->rewardReferrer();
+        }
+    }
+
+    /** Tampons donnés lors d'une vraie visite au commerce (pas le tampon de bienvenue ni celui du parrainage). */
+    public const VISIT_METHODS = ['code', 'scan', 'manual'];
+
+    /**
+     * Première visite d'un ami parrainé : le parrain gagne un tampon (une seule fois par ami).
+     * Le tampon est donné même si le parrain a déjà tamponné aujourd'hui, sans dépasser le nombre requis.
+     */
+    private function rewardReferrer(): void
+    {
+        if (! $this->referred_by || $this->referral_rewarded_at || ! $this->shop->referralOn()) {
+            return;
+        }
+        $done = static::whereKey($this->id)->whereNull('referral_rewarded_at')->update(['referral_rewarded_at' => now()]);
+        $this->referral_rewarded_at = now();
+        $referrer = $done ? $this->referrer()->where('shop_id', $this->shop_id)->first() : null;
+        if (! $referrer) {
+            return;
+        }
+        $referrer->setRelation('shop', $this->shop);
+        $referrer->addStamp('referral');
+
+        if ($this->shop->canPush()) {
+            $locale = in_array($referrer->locale, $this->shop->activeLocales(), true) ? $referrer->locale : $this->shop->activeDefaultLocale();
+            try {
+                Push::send($referrer, $this->shop->name, __('card.referral_push', ['name' => $this->name], $locale));
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        }
     }
 
     /** Remet le cadeau : la carte repart à zéro. */

@@ -20,6 +20,7 @@ class HomeController extends Controller
             'stamps_30' => (clone $events)->where('type', 'stamp')->where('created_at', '>=', $since)->count(),
             'rewards_30' => (clone $events)->where('type', 'reward')->where('created_at', '>=', $since)->count(),
             'active_30' => $shop->customers()->where('last_stamp_at', '>=', $since)->count(),
+            'referrals_30' => $shop->customers()->whereNotNull('referred_by')->where('referral_rewarded_at', '>=', $since)->count(),
             'ready' => $shop->customers()->where('stamps', '>=', $shop->stamps_required)->count(),
         ];
 

@@ -18,6 +18,7 @@
         <p class="reward-big">{{ $shop->tr('reward', app()->getLocale(), $shop->activeDefaultLocale()) }}</p>
         <p class="muted">{{ __('card.join_how') }}</p>
         @if ($shop->welcome_stamp)<p class="badge">{{ __('card.welcome_stamp') }}</p>@endif
+        @if ($referrer)<p class="invited">{{ __('card.invited_by', ['name' => $referrer->name]) }}</p>@endif
     </section>
 
     @if ($full)
@@ -25,6 +26,7 @@
     @else
         <form method="post" action="{{ route('card.store', $shop->slug) }}" class="form">
             @csrf
+            @if ($referrer)<input type="hidden" name="ref" value="{{ $referrer->ref_code }}">@endif
             <label for="name">{{ __('card.your_name') }}</label>
             <input id="name" name="name" value="{{ old('name') }}" required maxlength="60" autocomplete="given-name">
             @error('name')<p class="field-err">{{ $message }}</p>@enderror

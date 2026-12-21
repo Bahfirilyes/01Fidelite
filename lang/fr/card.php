@@ -90,4 +90,14 @@ return [
     'install_ios_2' => 'Choisissez « Sur l\'écran d\'accueil »',
     'install_ios_3' => 'Touchez « Ajouter »',
     'install_done' => 'Votre carte est installée sur votre écran d\'accueil.',
+
+    'invited_by' => ':name vous invite ! Créez votre carte, et à votre première visite :name gagne un tampon.',
+    'referral_title' => 'Invitez un ami, gagnez un tampon',
+    'referral_text' => 'Votre ami crée sa carte avec votre lien. À sa première visite, vous gagnez un tampon.',
+    'referral_whatsapp' => 'Inviter sur WhatsApp',
+    'referral_share_btn' => 'Partager le lien',
+    'referral_copied' => 'Lien copié : collez-le dans un message.',
+    'referral_count' => '{1} 1 ami est venu grâce à vous|[2,*] :n amis sont venus grâce à vous',
+    'referral_share' => 'Je te conseille :shop ! Crée ta carte de fidélité gratuite ici : :url',
+    'referral_push' => 'Merci ! :name est venu grâce à vous : +1 tampon sur votre carte.',
 ];

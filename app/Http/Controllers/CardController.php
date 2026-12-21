@@ -31,7 +31,7 @@ class CardController extends Controller
             return redirect()->to($customer->cardUrl().($preview ? '?theme='.urlencode($preview) : ''));
         }
 
-        return view('card.join', ['shop' => $shop, 'full' => ! $shop->acceptsNewCustomers()]);
+        return view('card.join', ['shop' => $shop, 'full' => ! $shop->acceptsNewCustomers(), 'referrer' => $this->referrer($shop, $request->query('ref'))]);
     }
 
     public function store(Request $request, Shop $shop)
@@ -42,6 +42,7 @@ class CardController extends Controller
         $data = $request->validate([
             'name' => ['required', 'string', 'max:60'],
             'phone' => ['nullable', 'string', 'max:20'],
+            'ref' => ['nullable', 'string', 'max:12'],
         ], [], ['name' => __('card.your_name'), 'phone' => __('card.your_phone')]);
 
         $phone = WhatsApp::normalize($data['phone'] ?? null);
@@ -55,6 +56,9 @@ class CardController extends Controller
             'locale' => app()->getLocale(),
         ]);
         $customer->setRelation('shop', $shop);
+        if ($referrer = $this->referrer($shop, $data['ref'] ?? null)) {
+            $customer->forceFill(['referred_by' => $referrer->id])->saveQuietly();
+        }
         if ($shop->welcome_stamp) {
             $customer->addStamp('welcome');
         }
@@ -206,6 +210,16 @@ class CardController extends Controller
         $customer = $shop->customers()->where('token', $token)->firstOrFail();
 
         return $customer->setRelation('shop', $shop);
+    }
+
+    /** Parrain désigné par le code d'un lien de parrainage (même commerce, parrainage actif). */
+    private function referrer(Shop $shop, mixed $code): ?Customer
+    {
+        if (! is_string($code) || ! preg_match('/^[a-z0-9]{8}$/', $code) || ! $shop->referralOn()) {
+            return null;
+        }
+
+        return $shop->customers()->where('ref_code', $code)->first();
     }
 
     private function fromCookie(Request $request, Shop $shop): ?Customer

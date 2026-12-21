@@ -33,7 +33,7 @@
 <div class="mt-8 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
     @foreach (array_filter([
         ['Tampons aujourd\'hui', $stats['stamps_today'], null],
-        ['Clients', $stats['customers'], $stats['new_30'] ? '+'.$stats['new_30'].' en 30 jours' : null],
+        ['Clients', $stats['customers'], $stats['new_30'] ? '+'.$stats['new_30'].' en 30 jours'.($stats['referrals_30'] ? ', dont '.$stats['referrals_30'].' parrainé(s)' : '') : null],
         $fullStats ? ['Clients actifs (30 j)', $stats['active_30'], null] : null,
         $fullStats ? ['Cadeaux remis (30 j)', $stats['rewards_30'], null] : ['Cadeaux à remettre', $stats['ready'], null],
     ]) as [$l, $v, $sub])
@@ -69,7 +69,7 @@
         <ul class="mt-3 grid gap-3 text-sm">
             @forelse ($recent as $e)
                 <li class="flex items-center justify-between gap-3">
-                    <span class="truncate"><b class="text-navy">{{ $e->customer?->name ?? '—' }}</b> · {{ $e->type === 'reward' ? '🎁 cadeau remis' : 'tampon' }}</span>
+                    <span class="truncate"><b class="text-navy">{{ $e->customer?->name ?? '—' }}</b> · {{ $e->type === 'reward' ? '🎁 cadeau remis' : ($e->method === 'referral' ? '🤝 tampon de parrainage' : 'tampon') }}</span>
                     <span class="whitespace-nowrap text-muted">{{ $e->created_at->isToday() ? $e->created_at->format('H:i') : $e->created_at->format('d/m') }}</span>
                 </li>
             @empty

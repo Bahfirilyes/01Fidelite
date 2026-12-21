@@ -130,3 +130,23 @@ async function initPush(box) {
         show('off');
     });
 }
+
+// Parrainage : partage natif du lien, sinon copie dans le presse-papiers
+const ref = document.querySelector('[data-referral]');
+if (ref) {
+    ref.querySelector('[data-referral-share]')?.addEventListener('click', async () => {
+        const { text, url, title } = ref.dataset;
+        if (navigator.share) {
+            try { await navigator.share({ title, text, url }); } catch (e) { /* partage annulé */ }
+            return;
+        }
+        try {
+            await navigator.clipboard.writeText(text);
+            const ok = ref.querySelector('[data-referral-copied]');
+            ok.hidden = false;
+            setTimeout(() => { ok.hidden = true; }, 3000);
+        } catch (e) {
+            window.prompt('', url);
+        }
+    });
+}

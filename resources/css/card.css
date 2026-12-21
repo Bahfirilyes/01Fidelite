@@ -156,3 +156,17 @@ a { color: inherit; }
 .powered { margin: 22px 0 0; text-align: center; font-size: 12.5px; color: var(--muted); }
 .powered a { font-weight: 700; color: var(--ink); text-decoration: none; }
 
+
+/* Parrainage */
+.referral { margin: 18px 0 0; padding: 16px; border-radius: 16px; background: var(--panel); border: 1px solid var(--line); }
+.referral-head { display: flex; gap: 12px; align-items: center; }
+.referral-head svg { flex: none; width: 30px; height: 30px; fill: none; stroke: var(--c); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.referral-head b { display: block; font-size: 15px; }
+.referral-head p { margin: 2px 0 0; font-size: 13.5px; color: var(--muted); }
+.referral-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+.referral .btn { min-height: 46px; font-size: 15px; }
+.referral .btn.wa { background: #25d366; }
+.referral-copied { margin: 8px 0 0; font-size: 13.5px; font-weight: 600; color: var(--ok); text-align: center; }
+.referral-copied[hidden] { display: none; }
+.referral-count { margin: 10px 0 0; text-align: center; font-weight: 700; font-size: 14px; color: var(--c); }
+.invited { margin: 10px auto 0; padding: 8px 14px; border-radius: 12px; background: color-mix(in srgb, var(--c) 10%, #fff); color: var(--ink); font-weight: 600; font-size: 14.5px; max-width: 34ch; }

@@ -50,6 +50,10 @@
             @include('partials.tr-fields', ['field' => 'reward', 'label' => 'Cadeau offert (ex. : un café offert, -50 % sur la coupe)', 'values' => $shop->reward ?? [], 'required' => true, 'max' => 80])
             <label class="flex items-start gap-2"><input type="hidden" name="welcome_stamp" value="0"><input type="checkbox" name="welcome_stamp" value="1" class="check mt-0.5" @checked(old('welcome_stamp', $shop->welcome_stamp))>
                 <span><b class="text-navy">Premier tampon offert</b><span class="block text-sm text-muted">Le client reçoit un tampon dès la création de sa carte : il a envie de revenir.</span></span></label>
+            @if ($shop->allows('referral'))
+                <label class="flex items-start gap-2"><input type="hidden" name="referral" value="0"><input type="checkbox" name="referral" value="1" class="check mt-0.5" @checked(old('referral', $shop->referral))>
+                    <span><b class="text-navy">Parrainage</b><span class="block text-sm text-muted">Chaque client peut inviter ses amis depuis sa carte. Quand un ami invité vient pour la première fois et reçoit son premier tampon, le client qui l'a invité gagne un tampon.</span></span></label>
+            @endif
         </section>
 
         <section class="card grid gap-5 p-6">

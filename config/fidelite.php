@@ -96,6 +96,7 @@ return [
      *  - themes        : thèmes de la page client proposés (null = tous)
      *  - branding      : mention « Carte par 01Fidélité » sur la carte client
      *  - wallet        : carte dans Apple Wallet / Google Wallet + alerte quand le client passe près du commerce
+ *  - referral      : parrainage (le client gagne un tampon quand un ami qu'il a invité vient pour la première fois)
      * À l'échéance, le commerce repasse sur la formule « fallback_plan » au lieu d'être coupé.
      */
     'plans' => [
@@ -111,6 +112,7 @@ return [
             'themes' => ['classique', 'minimal'],
             'branding' => true,
             'wallet' => false,
+            'referral' => true,
         ],
         'essentiel' => [
             'name' => 'Essentiel',
@@ -124,6 +126,7 @@ return [
             'themes' => ['classique', 'minimal', 'nuit', 'kraft'],
             'branding' => false,
             'wallet' => true,
+            'referral' => true,
         ],
         'pro' => [
             'name' => 'Pro',
@@ -137,6 +140,7 @@ return [
             'themes' => null,        // tous
             'branding' => false,
             'wallet' => true,
+            'referral' => true,
         ],
     ],
 

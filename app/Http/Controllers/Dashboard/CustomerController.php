@@ -38,6 +38,8 @@ class CustomerController extends Controller
                 ->where('name', 'like', '%'.$request->q.'%')
                 ->when(preg_replace('/\D/', '', $request->q), fn ($p, $digits) => $p->orWhere('phone', 'like', '%'.$digits.'%'))))
             ->withExists('pushSubscriptions as has_push')
+            ->with('referrer:id,name')
+            ->withCount(['referrals as friends' => fn ($q) => $q->whereNotNull('referral_rewarded_at')])
             ->orderByRaw('last_stamp_at is null, last_stamp_at desc')->latest('id')
             ->paginate(30)->withQueryString();
         $customers->each(fn ($c) => $c->setRelation('shop', $shop));

@@ -45,6 +45,7 @@ class AccountController extends Controller
                 ['key' => 'relaunch', 'label' => 'Clients à relancer sur WhatsApp', 'type' => 'bool'],
                 ['key' => 'push', 'label' => 'Notifications aux clients (message à tous, rappels automatiques)', 'type' => 'bool'],
                 ...(\App\Services\Wallet\Wallet::active() ? [['key' => 'wallet', 'label' => 'Carte Apple / Google Wallet et alerte de proximité', 'type' => 'bool']] : []),
+                ['key' => 'referral', 'label' => 'Parrainage entre clients', 'type' => 'bool'],
                 ['key' => 'branding', 'label' => 'Mention « 01Fidélité » sur la carte', 'type' => 'bool'],
             ],
             // réglages propres au produit (en plus des réglages communs)

@@ -18,6 +18,7 @@ Une solution 01Solutions — administrée depuis l'admin central (`/var/www/html
 | Anglais, statistiques, avis Google / réseaux | – | ✓ | ✓ |
 | Notifications aux clients | – | ✓ | ✓ |
 | Thèmes de la page client | Classique, Minimal | + Nuit, Kraft | les 7 |
+| Parrainage entre clients | ✓ | ✓ | ✓ |
 | Clients à relancer sur WhatsApp | – | – | ✓ |
 | Mention « 01Fidélité » | ✓ | – | – |
 
@@ -26,6 +27,14 @@ Essai : formule Pro pendant `trial_days`. **À l'échéance, le commerce repasse
 ## Tampons
 - Nombre de tampons pour le cadeau : 3 à 20 (*Ma carte de fidélité*), le dernier est le cadeau.
 - Image des tampons obtenus : 13 choix (`config/fidelite.php` → `stamp_icons`), dont le logo du commerce. À l'inscription, l'image est choisie selon l'activité (café → tasse, coiffeur → ciseaux…).
+
+## Parrainage
+- Sur sa carte, le client a un lien d'invitation (`/c/{commerce}?ref={code}`) à envoyer sur WhatsApp ou à partager.
+- L'ami qui crée sa carte avec ce lien est rattaché au client (`customers.referred_by`).
+- **Le parrain gagne 1 tampon quand l'ami reçoit son premier vrai tampon** (code, scan ou ajout manuel) : il faut donc que l'ami vienne au commerce. Le tampon de bienvenue ne compte pas. Une seule fois par ami (`referral_rewarded_at`), sans dépasser le nombre de tampons du cadeau ; le parrain reçoit une notification si elles sont actives.
+- Le code du lien (`ref_code`) est public et différent du jeton secret de la carte.
+- Le commerçant l'active ou le coupe dans *Ma carte de fidélité* (`shops.referral`, actif par défaut) ; option `referral` des formules.
+- Suivi : « invité par… » et « N amis invités » dans *Clients*, filleuls des 30 derniers jours sur l'accueil.
 
 ## Thèmes de la page client
 7 thèmes : Classique, Minimal, Nuit, Kraft, Pop, Élégant, Aurore. La couleur du commerce sert d'accent dans chacun.

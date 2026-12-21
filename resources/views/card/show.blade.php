@@ -98,6 +98,24 @@
         <p class="install-done" data-install-done hidden>✓ {{ __('card.install_done') }}</p>
     </section>
 
+    @if ($shop->referralOn())
+        @php($refUrl = $customer->referralUrl())
+        @php($refText = __('card.referral_share', ['shop' => $shop->name, 'url' => $refUrl]))
+        @php($refDone = $customer->referrals()->whereNotNull('referral_rewarded_at')->count())
+        <section class="referral" data-referral data-text="{{ $refText }}" data-url="{{ $refUrl }}" data-title="{{ $shop->name }}">
+            <div class="referral-head">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM19 8v6M22 11h-6"/></svg>
+                <div><b>{{ __('card.referral_title') }}</b><p>{{ __('card.referral_text') }}</p></div>
+            </div>
+            <div class="referral-btns">
+                <a class="btn wa" href="https://wa.me/?text={{ rawurlencode($refText) }}" target="_blank" rel="noopener">{{ __('card.referral_whatsapp') }}</a>
+                <button type="button" class="btn ghost" data-referral-share>{{ __('card.referral_share_btn') }}</button>
+            </div>
+            <p class="referral-copied" data-referral-copied hidden>✓ {{ __('card.referral_copied') }}</p>
+            @if ($refDone)<p class="referral-count">{{ trans_choice('card.referral_count', $refDone, ['n' => $refDone]) }}</p>@endif
+        </section>
+    @endif
+
     {{-- Google Wallet n'existe pas sur iPhone : sans Apple Wallet configuré, pas de section sur iPhone --}}
     @php($wallets = array_values(array_filter($ios ? ['apple'] : ['google', 'apple'], fn ($w) => $w === 'apple' ? \App\Services\Wallet\Wallet::apple($shop) : \App\Services\Wallet\Wallet::google($shop))))
     @if ($wallets)
