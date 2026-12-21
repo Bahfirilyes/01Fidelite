@@ -44,6 +44,34 @@ Essai : formule Pro pendant `trial_days`. **À l'échéance, le commerce repasse
 - Commande : `php artisan fidelite:push-auto` (planifiée ; repli automatique à la première visite après 11 h).
 - Serveur sans IPv6 fonctionnel : `PUSH_FORCE_IPV4=true`. Production : HTTPS obligatoire.
 
+## Cartes Apple Wallet / Google Wallet et alerte de proximité
+
+Option de formule `wallet` (Essentiel et Pro par défaut). Le client ajoute sa carte dans son Wallet depuis sa carte en ligne.
+Les tampons s'y mettent à jour seuls, les messages du commerce (message à tous, relance, rappels automatiques) y arrivent en
+notification, et le téléphone rappelle la carte quand le client passe près du commerce (position réglée dans
+Paramètres › Carte Wallet, bouton « Je suis dans mon commerce »). Chaque service est actif dès que ses accès sont dans `.env`.
+Les fichiers de clés vont dans `storage/app/private/wallet/` (ignoré par git).
+
+### Google Wallet (gratuit)
+1. Google Cloud Console : créer un projet, activer l'API **Google Wallet API**, créer un **compte de service** et une **clé JSON**
+   → `storage/app/private/wallet/google-service-account.json`.
+2. [Google Pay & Wallet Console](https://pay.google.com/business/console) : créer le compte émetteur (Issuer ID), puis dans
+   « Utilisateurs », inviter l'e-mail du compte de service avec le rôle **Développeur**.
+3. `.env` : `GOOGLE_WALLET_ISSUER_ID=...` (et `GOOGLE_WALLET_PREFIX=fid` en production, `fidtest` en local).
+4. En mode démo, seuls les comptes Google ajoutés comme testeurs peuvent enregistrer une carte : demander l'accès
+   « Publishing » dans la console pour l'ouvrir à tous. Les images (logo, tampons) doivent être accessibles en HTTPS.
+
+### Apple Wallet (Apple Developer Program, 99 $/an)
+1. developer.apple.com › Identifiers › **Pass Type IDs** : créer `pass.<domaine>.fidelite`.
+2. Sur le serveur : `openssl req -new -newkey rsa:2048 -nodes -keyout apple-pass.key -out apple-pass.csr -subj "/CN=01Fidelite"`,
+   puis « Create Certificate » sur le Pass Type ID avec ce CSR, télécharger `pass.cer`.
+3. `openssl x509 -inform der -in pass.cer -out cert.pem && cat cert.pem apple-pass.key > storage/app/private/wallet/apple-pass.pem`
+4. Certificat intermédiaire : télécharger [AppleWWDRCAG4.cer](https://www.apple.com/certificateauthority/AppleWWDRCAG4.cer),
+   `openssl x509 -inform der -in AppleWWDRCAG4.cer -out storage/app/private/wallet/AppleWWDRCAG4.pem`.
+5. `.env` : `APPLE_PASS_TYPE_ID=pass.<domaine>.fidelite`, `APPLE_TEAM_ID=<Team ID>`,
+   `APPLE_PASS_CERT=/chemin/storage/app/private/wallet/apple-pass.pem`.
+6. Le site doit être en HTTPS : les iPhone appellent `https://<site>/api/wallet/apple/v1/...` pour les mises à jour.
+
 ## Installation
 ```bash
 composer install && npm install && npm run build

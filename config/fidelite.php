@@ -95,6 +95,7 @@ return [
      *  - push          : notifications sur le téléphone des clients (message à tous + rappels automatiques)
      *  - themes        : thèmes de la page client proposés (null = tous)
      *  - branding      : mention « Carte par 01Fidélité » sur la carte client
+     *  - wallet        : carte dans Apple Wallet / Google Wallet + alerte quand le client passe près du commerce
      * À l'échéance, le commerce repasse sur la formule « fallback_plan » au lieu d'être coupé.
      */
     'plans' => [
@@ -109,6 +110,7 @@ return [
             'push' => false,
             'themes' => ['classique', 'minimal'],
             'branding' => true,
+            'wallet' => false,
         ],
         'essentiel' => [
             'name' => 'Essentiel',
@@ -121,6 +123,7 @@ return [
             'push' => true,
             'themes' => ['classique', 'minimal', 'nuit', 'kraft'],
             'branding' => false,
+            'wallet' => true,
         ],
         'pro' => [
             'name' => 'Pro',
@@ -133,6 +136,7 @@ return [
             'push' => true,
             'themes' => null,        // tous
             'branding' => false,
+            'wallet' => true,
         ],
     ],
 
@@ -154,6 +158,31 @@ return [
         'ready_after_days' => 3,      // « cadeau prêt » : N jours après avoir rempli la carte
         'auto_hour' => 11,            // heure d'envoi des rappels automatiques
         'force_ipv4' => (bool) env('PUSH_FORCE_IPV4', false),
+    ],
+
+    /*
+     * Cartes Wallet (formules avec l'option « wallet »). Chaque service est actif dès que ses accès sont renseignés.
+     * Google : console « Google Pay & Wallet » (Issuer ID) + clé JSON d'un compte de service Google Cloud.
+     * Apple  : certificat « Pass Type ID » (.p12) du compte Apple Developer + certificat intermédiaire Apple WWDR.
+     * Fichiers de clés : à placer dans storage/app/private/wallet/ (jamais dans public/ ni dans git).
+     */
+    'wallet' => [
+        'org_name' => env('WALLET_ORG_NAME', '01Fidélité'),
+        'google' => [
+            'issuer_id' => env('GOOGLE_WALLET_ISSUER_ID'),
+            'key_file' => env('GOOGLE_WALLET_KEY_FILE', storage_path('app/private/wallet/google-service-account.json')),
+            // préfixe des identifiants de cartes : différent en local et en production
+            'prefix' => env('GOOGLE_WALLET_PREFIX', 'fid'),
+        ],
+        'apple' => [
+            'pass_type_id' => env('APPLE_PASS_TYPE_ID'),       // ex. pass.com.01solutions.fidelite
+            'team_id' => env('APPLE_TEAM_ID'),
+            'cert_file' => env('APPLE_PASS_CERT', storage_path('app/private/wallet/apple-pass.p12')),
+            'cert_password' => env('APPLE_PASS_CERT_PASSWORD', ''),
+            'wwdr_file' => env('APPLE_WWDR_CERT', storage_path('app/private/wallet/AppleWWDRCAG4.pem')),
+        ],
+        // rayon (mètres) de l'alerte Apple autour du commerce ; Google fixe le sien
+        'apple_radius' => 150,
     ],
 
     // Lien vers le site commercial

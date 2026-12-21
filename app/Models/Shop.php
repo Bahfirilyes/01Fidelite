@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\HasTranslations;
 use App\Services\ImageService;
+use App\Services\Wallet\Wallet;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -17,7 +18,7 @@ class Shop extends Model
     public const METHODS = ['code', 'scan', 'both'];
 
     protected $fillable = [
-        'name', 'slug', 'activity', 'phone', 'whatsapp', 'address', 'wilaya', 'logo_path', 'color', 'theme', 'stamp_icon',
+        'name', 'slug', 'activity', 'phone', 'whatsapp', 'address', 'wilaya', 'latitude', 'longitude', 'wallet_text', 'logo_path', 'color', 'theme', 'stamp_icon',
         'locales', 'default_locale', 'stamps_required', 'reward', 'stamp_method', 'stamp_code',
         'cooldown_minutes', 'welcome_stamp', 'push_auto', 'push_texts', 'google_review_url', 'instagram', 'facebook', 'tiktok', 'website',
         'plan', 'expires_at', 'is_active',
@@ -34,11 +35,26 @@ class Shop extends Model
             'welcome_stamp' => 'boolean',
             'push_auto' => 'boolean',
             'push_texts' => 'array',
+            'wallet_text' => 'array',
+            'latitude' => 'float',
+            'longitude' => 'float',
             'is_active' => 'boolean',
             'expires_at' => 'date',
             'stamps_required' => 'integer',
             'cooldown_minutes' => 'integer',
         ];
+    }
+
+    /** Champs affichés sur les cartes Wallet : s'ils changent, les cartes des clients sont mises à jour. */
+    private const WALLET_FIELDS = ['name', 'logo_path', 'color', 'reward', 'stamps_required', 'address', 'wilaya', 'phone', 'latitude', 'longitude', 'wallet_text', 'locales', 'default_locale', 'plan', 'expires_at'];
+
+    protected static function booted(): void
+    {
+        static::updated(function (Shop $shop) {
+            if ($shop->wasChanged(self::WALLET_FIELDS)) {
+                Wallet::shopChanged($shop);
+            }
+        });
     }
 
     public function owner(): BelongsTo
@@ -56,10 +72,10 @@ class Shop extends Model
         return $this->hasMany(PushMessage::class);
     }
 
-    /** Notifications possibles : incluses dans la formule et clés configurées sur le serveur. */
+    /** Notifications possibles : incluses dans la formule et un canal configuré (Web Push ou cartes Wallet). */
     public function canPush(): bool
     {
-        return $this->allows('push') && \App\Services\Push::configured();
+        return $this->allows('push') && (\App\Services\Push::configured() || Wallet::enabled($this));
     }
 
     public function events(): HasMany

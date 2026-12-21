@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Customer;
 use App\Models\PushSubscription;
+use App\Services\Wallet\Wallet;
 use GuzzleHttp\Client;
 use Illuminate\Support\Collection;
 use Minishlink\WebPush\Subscription;
@@ -11,7 +12,8 @@ use Minishlink\WebPush\WebPush;
 use Throwable;
 
 /**
- * Envoi des notifications Web Push sur le téléphone des clients.
+ * Envoi des notifications sur le téléphone des clients : Web Push (carte en ligne)
+ * et message sur la carte Apple / Google Wallet quand le client l'a ajoutée.
  * Les abonnements refusés ou expirés (404 / 410) sont supprimés.
  */
 class Push
@@ -25,18 +27,26 @@ class Push
      * Envoie le même message à plusieurs clients.
      *
      * @param  Collection<int, Customer>|Customer  $customers  (relation shop chargée)
-     * @return int nombre de clients qui ont reçu le message sur au moins un appareil
+     * @return int nombre de clients qui ont reçu le message sur au moins un appareil (ou leur carte Wallet)
      */
     public static function send(Collection|Customer $customers, string $title, string $body): int
     {
-        if (! self::configured()) {
-            return 0;
-        }
         $customers = $customers instanceof Customer ? collect([$customers]) : $customers;
+        $wallet = array_fill_keys(Wallet::message($customers, $title, $body), true);
+
+        return count(self::sendWeb($customers, $title, $body) + $wallet);
+    }
+
+    /** @return array<int, true> clients atteints par Web Push */
+    private static function sendWeb(Collection $customers, string $title, string $body): array
+    {
+        if (! self::configured()) {
+            return [];
+        }
         $byId = $customers->keyBy('id');
         $subs = PushSubscription::whereIn('customer_id', $byId->keys())->get();
         if ($subs->isEmpty()) {
-            return 0;
+            return [];
         }
 
         $push = new WebPush(['VAPID' => [
@@ -87,6 +97,6 @@ class Push
             report($e);
         }
 
-        return count($reached);
+        return $reached;
     }
 }

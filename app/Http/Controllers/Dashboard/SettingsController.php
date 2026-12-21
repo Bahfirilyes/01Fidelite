@@ -39,10 +39,14 @@ class SettingsController extends Controller
             'facebook' => ['nullable', 'url', 'max:255'],
             'tiktok' => ['nullable', 'url', 'max:255'],
             'website' => ['nullable', 'url', 'max:255'],
+            'latitude' => ['nullable', 'numeric', 'between:-90,90', 'required_with:longitude'],
+            'longitude' => ['nullable', 'numeric', 'between:-180,180', 'required_with:latitude'],
+            'wallet_text' => ['nullable', 'array'],
+            'wallet_text.*' => ['nullable', 'string', 'max:120'],
         ], [
             'locales.*.in' => 'Cette langue n\'est pas incluse dans votre formule.',
             'default_locale.in' => 'Cette langue n\'est pas incluse dans votre formule.',
-        ], ['name' => 'nom', 'color' => 'couleur']);
+        ], ['name' => 'nom', 'color' => 'couleur', 'latitude' => 'latitude', 'longitude' => 'longitude']);
 
         // langues cochées (ordre fr, ar, en) ; la langue par défaut en fait toujours partie :
         // si elle a été décochée, c'est la première langue cochée qui la remplace
@@ -64,6 +68,13 @@ class SettingsController extends Controller
             foreach (['google_review_url', 'instagram', 'facebook', 'tiktok', 'website'] as $k) {
                 $values[$k] = $data[$k] ?? null;
             }
+        }
+
+        // carte Wallet : position du commerce et texte de l'alerte, si la formule l'inclut
+        if ($shop->allows('wallet')) {
+            $values['latitude'] = isset($data['latitude']) ? round((float) $data['latitude'], 7) : null;
+            $values['longitude'] = isset($data['longitude']) ? round((float) $data['longitude'], 7) : null;
+            $values['wallet_text'] = collect($data['wallet_text'] ?? [])->only($locales)->map(fn ($t) => trim((string) $t))->filter()->all() ?: null;
         }
 
         if ($request->hasFile('logo')) {

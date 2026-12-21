@@ -81,6 +81,29 @@
         </section>
     @endif
 
+    @if (\App\Services\Wallet\Wallet::enabled($shop))
+        @php($ios = (bool) preg_match('/iPhone|iPad|iPod/i', (string) request()->userAgent()))
+        <section class="wallet">
+            <b>{{ __('card.wallet_title') }}</b>
+            <p>{{ __('card.wallet_text', ['shop' => $shop->name]) }}</p>
+            <div class="wallet-btns">
+                @foreach ($ios ? ['apple', 'google'] : ['google', 'apple'] as $w)
+                    @if ($w === 'apple' && \App\Services\Wallet\Wallet::apple($shop))
+                        <a class="wallet-btn" href="{{ route('card.wallet.apple', [$shop->slug, $customer->token]) }}">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M16.4 12.6c0-2.5 2-3.7 2.1-3.8-1.2-1.7-3-1.9-3.6-1.9-1.5-.2-3 .9-3.8.9s-2-.9-3.3-.9C6.1 7 4.5 8 3.6 9.5c-1.8 3.2-.5 7.9 1.3 10.4.9 1.3 1.9 2.7 3.2 2.6 1.3-.1 1.8-.8 3.3-.8s2 .8 3.3.8c1.4 0 2.3-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9-.1 0-2.8-1.1-2.8-4.5zM14 5.2c.7-.8 1.2-2 1-3.2-1 .1-2.2.7-3 1.5-.6.7-1.2 1.9-1 3.1 1.1.1 2.3-.6 3-1.4z"/></svg>
+                            {{ __('card.wallet_apple') }}
+                        </a>
+                    @elseif ($w === 'google' && \App\Services\Wallet\Wallet::google($shop))
+                        <a class="wallet-btn" href="{{ route('card.wallet.google', [$shop->slug, $customer->token]) }}">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="15" rx="3" fill="#4285f4"/><rect x="2" y="8" width="20" height="4" fill="#34a853"/><rect x="2" y="12" width="20" height="4" fill="#fbbc04"/><rect x="2" y="16" width="20" height="4" rx="2" fill="#ea4335"/></svg>
+                            {{ __('card.wallet_google') }}
+                        </a>
+                    @endif
+                @endforeach
+            </div>
+        </section>
+    @endif
+
     @if ($links = $shop->links())
         <section class="links">
             @isset($links['google'])<a class="btn ghost" href="{{ $links['google'] }}" target="_blank" rel="noopener">★ {{ __('card.review') }}</a>@endisset

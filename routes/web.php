@@ -11,6 +11,7 @@ use App\Http\Controllers\Dashboard\NotificationController;
 use App\Http\Controllers\Dashboard\PosterController;
 use App\Http\Controllers\Dashboard\ScanController;
 use App\Http\Controllers\Dashboard\SettingsController;
+use App\Http\Controllers\WalletController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', fn () => auth()->check() ? redirect()->route('dashboard') : redirect()->route('login'));
@@ -27,7 +28,13 @@ Route::prefix('c/{shop:slug}')->name('card.')->group(function () {
     Route::post('/k/{token}/push', [CardController::class, 'subscribe'])->middleware('throttle:10,1')->name('push');
     Route::delete('/k/{token}/push', [CardController::class, 'unsubscribe'])->middleware('throttle:10,1');
     Route::get('/k/{token}/manifest.webmanifest', [CardController::class, 'manifest'])->name('manifest');
+    Route::get('/k/{token}/wallet/google', [WalletController::class, 'google'])->middleware('throttle:10,1,wallet')->name('wallet.google');
+    Route::get('/k/{token}/wallet/apple', [WalletController::class, 'apple'])->middleware('throttle:10,1,wallet')->name('wallet.apple');
 });
+
+// Images des cartes Wallet (téléchargées par Google)
+Route::get('/wallet/strip/{token}/{version}.png', [WalletController::class, 'strip'])->name('wallet.strip');
+Route::get('/wallet/icon/{shop:slug}/{version}.png', [WalletController::class, 'icon'])->name('wallet.icon');
 
 // Authentification
 Route::middleware('guest')->group(function () {

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\Wallet\Wallet;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -13,7 +14,7 @@ class Customer extends Model
 {
     protected $fillable = ['name', 'phone', 'locale'];
 
-    protected $hidden = ['token'];
+    protected $hidden = ['token', 'wallet_auth'];
 
     protected function casts(): array
     {
@@ -24,6 +25,9 @@ class Customer extends Model
             'last_stamp_at' => 'datetime',
             'last_relaunch_at' => 'datetime',
             'last_auto_push_at' => 'datetime',
+            'wallet_google_at' => 'datetime',
+            'wallet_apple_at' => 'datetime',
+            'wallet_updated_at' => 'datetime',
         ];
     }
 
@@ -45,6 +49,12 @@ class Customer extends Model
     public function pushSubscriptions(): HasMany
     {
         return $this->hasMany(PushSubscription::class);
+    }
+
+    /** Clients joignables : notifications activées sur la carte en ligne, ou carte Apple / Google Wallet. */
+    public function scopeReachable($query): void
+    {
+        $query->where(fn ($q) => $q->whereHas('pushSubscriptions')->orWhereNotNull('wallet_google_at')->orWhereNotNull('wallet_apple_at'));
     }
 
     public function rewardReady(): bool
@@ -78,6 +88,7 @@ class Customer extends Model
             $this->save();
             $this->events()->create(['shop_id' => $this->shop_id, 'type' => 'stamp', 'method' => $method]);
         });
+        Wallet::customerChanged($this);
     }
 
     /** Remet le cadeau : la carte repart à zéro. */
@@ -89,6 +100,7 @@ class Customer extends Model
             $this->save();
             $this->events()->create(['shop_id' => $this->shop_id, 'type' => 'reward', 'method' => $method]);
         });
+        Wallet::customerChanged($this);
     }
 
     public function cardUrl(): string

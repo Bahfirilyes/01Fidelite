@@ -37,7 +37,7 @@
                 <li class="grid gap-3 p-4">
                     <div class="flex items-start justify-between gap-3">
                         <div class="min-w-0">
-                            <b class="block truncate text-navy">{{ $c->name }}@if ($c->has_push)<span class="ms-1" title="Notifications activées" aria-label="Notifications activées">🔔</span>@endif</b>
+                            <b class="block truncate text-navy">{{ $c->name }}@if ($c->has_push)<span class="ms-1" title="Notifications activées" aria-label="Notifications activées">🔔</span>@endif@if ($c->wallet_google_at || $c->wallet_apple_at)<span class="ms-1" title="Carte dans Apple / Google Wallet" aria-label="Carte dans Wallet">💳</span>@endif</b>
                             <span class="block text-xs text-muted" dir="ltr">{{ $c->phone ? '+'.$c->phone : 'sans numéro' }}</span>
                         </div>
                         @if ($ready)
@@ -68,7 +68,7 @@
                 @foreach ($customers as $c)
                     @php($ready = $c->rewardReady())
                     <tr class="border-t border-line align-middle">
-                        <td class="px-5 py-3"><b class="text-navy">{{ $c->name }}</b>@if ($c->has_push)<span class="ms-1" title="Notifications activées" aria-label="Notifications activées">🔔</span>@endif<span class="block text-xs text-muted" dir="ltr">{{ $c->phone ? '+'.$c->phone : 'sans numéro' }}</span></td>
+                        <td class="px-5 py-3"><b class="text-navy">{{ $c->name }}</b>@if ($c->has_push)<span class="ms-1" title="Notifications activées" aria-label="Notifications activées">🔔</span>@endif@if ($c->wallet_google_at || $c->wallet_apple_at)<span class="ms-1" title="Carte dans Apple / Google Wallet" aria-label="Carte dans Wallet">💳</span>@endif<span class="block text-xs text-muted" dir="ltr">{{ $c->phone ? '+'.$c->phone : 'sans numéro' }}</span></td>
                         <td class="px-3 py-3">
                             <div class="flex items-center gap-2">
                                 <div class="h-2 w-24 rounded bg-soft"><div class="h-2 rounded {{ $ready ? 'bg-amber-500' : 'bg-brand' }}" style="width: {{ round($c->stamps / $shop->stamps_required * 100) }}%"></div></div>

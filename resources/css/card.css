@@ -113,6 +113,12 @@ a { color: inherit; }
 .qr { width: 200px; margin: 0 auto; background: #fff; border-radius: 10px; }
 .qr svg { display: block; width: 100%; height: auto; }
 
+.wallet { margin: 18px 0 0; background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 16px; text-align: center; }
+.wallet b { display: block; font-size: 16px; }
+.wallet p { margin: 4px 0 12px; font-size: 13.5px; color: var(--muted); }
+.wallet-btns { display: grid; gap: 8px; }
+.wallet-btn { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px; border-radius: 999px; background: #000; color: #fff; font-weight: 700; font-size: 15px; text-decoration: none; }
+.wallet-btn svg { width: 22px; height: 22px; flex: none; }
 .links { margin: 16px 0 0; display: grid; gap: 8px; text-align: center; }
 .links p { margin: 6px 0 0; font-size: 14px; }
 .social { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }

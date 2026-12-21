@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AdminApi\AccountController;
 use App\Http\Controllers\AdminApi\SettingsController;
+use App\Http\Controllers\AppleWalletServiceController;
 use App\Http\Middleware\AdminApiToken;
 use Illuminate\Support\Facades\Route;
 
@@ -20,4 +21,13 @@ Route::middleware(AdminApiToken::class)->prefix('admin')->group(function () {
     Route::put('/settings', [SettingsController::class, 'update']);
     Route::post('/settings/test-mail', [SettingsController::class, 'testMail']);
     Route::post('/reminders', [SettingsController::class, 'runReminders']);
+});
+
+// Service web Apple Wallet : mises à jour des cartes sur les iPhone (adresse inscrite dans chaque carte)
+Route::prefix('wallet/apple/v1')->middleware('throttle:120,1,applewallet')->group(function () {
+    Route::post('/devices/{device}/registrations/{passType}/{serial}', [AppleWalletServiceController::class, 'register']);
+    Route::delete('/devices/{device}/registrations/{passType}/{serial}', [AppleWalletServiceController::class, 'unregister']);
+    Route::get('/devices/{device}/registrations/{passType}', [AppleWalletServiceController::class, 'updated']);
+    Route::get('/passes/{passType}/{serial}', [AppleWalletServiceController::class, 'pass']);
+    Route::post('/log', [AppleWalletServiceController::class, 'log']);
 });

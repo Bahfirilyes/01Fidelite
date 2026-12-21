@@ -21,9 +21,7 @@ class SendAutoPush extends Command
     {
         Cache::forever('fidelite.push.last_run', ['date' => now()->toDateString(), 'at' => now()->toIso8601String(), 'via' => $this->option('via'), 'sent' => 0]);
         if (! Push::configured()) {
-            $this->warn('Clés des notifications absentes : php artisan fidelite:vapid');
-
-            return self::SUCCESS;
+            $this->warn('Clés des notifications absentes (php artisan fidelite:vapid) : seules les cartes Wallet seront prévenues.');
         }
 
         $total = 0;
@@ -31,7 +29,7 @@ class SendAutoPush extends Command
             if (! $shop->canPush()) {
                 return;
             }
-            $shop->customers()->whereHas('pushSubscriptions')->chunkById(200, function ($customers) use ($shop, &$total) {
+            $shop->customers()->reachable()->chunkById(200, function ($customers) use ($shop, &$total) {
                 foreach ($customers as $customer) {
                     $customer->setRelation('shop', $shop);
                     if (! $kind = $customer->autoPushKind()) {

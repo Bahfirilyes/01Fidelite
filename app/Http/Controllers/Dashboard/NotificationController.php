@@ -15,7 +15,7 @@ class NotificationController extends Controller
     public function index(Request $request)
     {
         $shop = $request->attributes->get('shop');
-        $subscribed = $shop->customers()->whereHas('pushSubscriptions');
+        $subscribed = $shop->customers()->reachable();
         $to = $request->filled('to') ? (clone $subscribed)->find($request->integer('to')) : null;
 
         return view('dashboard.notifications', [
@@ -40,7 +40,7 @@ class NotificationController extends Controller
         $body = trim($data['body']);
 
         if (! empty($data['to'])) {
-            $customer = $shop->customers()->whereHas('pushSubscriptions')->findOrFail($data['to'])->setRelation('shop', $shop);
+            $customer = $shop->customers()->reachable()->findOrFail($data['to'])->setRelation('shop', $shop);
             $today = $shop->pushMessages()->where('customer_id', $customer->id)->where('kind', 'one')->where('created_at', '>=', today())->count();
             if ($today >= self::PER_CUSTOMER_PER_DAY) {
                 return back()->withInput()->with('error', "Vous avez déjà envoyé ".self::PER_CUSTOMER_PER_DAY." messages à {$customer->name} aujourd'hui.");
@@ -56,7 +56,7 @@ class NotificationController extends Controller
         if ($this->broadcastsLeft($shop) <= 0) {
             return back()->withInput()->with('error', 'Vous avez déjà envoyé votre message du jour à tous les clients. Réessayez demain.');
         }
-        $customers = $shop->customers()->whereHas('pushSubscriptions')->get()->each->setRelation('shop', $shop);
+        $customers = $shop->customers()->reachable()->get()->each->setRelation('shop', $shop);
         if ($customers->isEmpty()) {
             return back()->withInput()->with('error', 'Aucun client n\'a encore activé les notifications.');
         }

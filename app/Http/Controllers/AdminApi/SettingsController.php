@@ -135,6 +135,7 @@ class SettingsController extends Controller
                     'relaunch' => (bool) ($request->input("plans.$p.relaunch") ?? false),
                     'push' => (bool) ($request->input("plans.$p.push") ?? false),
                     'branding' => (bool) ($request->input("plans.$p.branding") ?? false),
+                    'wallet' => (bool) ($request->input("plans.$p.wallet") ?? false),
                 ];
             }
             // les formules non envoyées gardent leurs valeurs enregistrées

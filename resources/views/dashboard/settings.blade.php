@@ -79,6 +79,58 @@
             </div>
         </section>
 
+        <section class="card grid gap-5 p-6" id="wallet">
+            <div class="flex items-center gap-2"><h2 class="font-extrabold text-navy">Carte Wallet et alerte de proximité</h2>@unless($shop->allows('wallet'))<span class="pro">Essentiel</span>@endunless</div>
+            @if (! $shop->allows('wallet'))
+                <p class="locked">Avec la formule Essentiel ou Pro, vos clients ajoutent leur carte dans Apple Wallet ou Google Wallet. Elle s'affiche toute seule sur leur téléphone quand ils passent près de votre commerce.</p>
+            @else
+                <p class="text-sm text-muted">Vos clients peuvent ajouter leur carte dans Apple Wallet (iPhone) ou Google Wallet (Android). Les tampons s'y mettent à jour tout seuls. Quand un client passe près de votre commerce, son téléphone lui rappelle sa carte.
+                    @unless (\App\Services\Wallet\Wallet::enabled($shop))<b class="text-navy">Bientôt disponible : le service est en cours d'activation.</b>@endunless</p>
+            @endif
+            <div class="grid gap-4 sm:grid-cols-2">
+                <div>
+                    <label class="label" for="latitude">Latitude</label>
+                    <input class="input" id="latitude" name="latitude" inputmode="decimal" dir="ltr" value="{{ old('latitude', $shop->latitude) }}" placeholder="36.7538" @disabled(! $shop->allows('wallet'))>
+                    @error('latitude')<p class="error">{{ $message }}</p>@enderror
+                </div>
+                <div>
+                    <label class="label" for="longitude">Longitude</label>
+                    <input class="input" id="longitude" name="longitude" inputmode="decimal" dir="ltr" value="{{ old('longitude', $shop->longitude) }}" placeholder="3.0588" @disabled(! $shop->allows('wallet'))>
+                    @error('longitude')<p class="error">{{ $message }}</p>@enderror
+                </div>
+            </div>
+            @if ($shop->allows('wallet'))
+                <div class="flex flex-wrap items-center gap-3">
+                    <button type="button" class="btn ghost" data-geolocate>📍 Je suis dans mon commerce</button>
+                    @if ($shop->latitude !== null)<a class="text-sm font-semibold text-brand" href="https://www.google.com/maps?q={{ $shop->latitude }},{{ $shop->longitude }}" target="_blank" rel="noopener">Vérifier sur la carte</a>@endif
+                    <span class="hint" data-geo-status></span>
+                </div>
+                <p class="hint">Appuyez sur le bouton depuis votre téléphone, dans votre commerce : sa position est remplie toute seule. Laissez vide pour ne pas avoir d'alerte.</p>
+                <div class="grid gap-3">
+                    <p class="text-sm font-bold text-navy">Texte de l'alerte <span class="font-normal text-muted">(iPhone : affiché sur l'écran verrouillé ; Android : Google affiche son propre texte)</span></p>
+                    @foreach ($shop->activeLocales() as $loc)
+                        <div>
+                            <label class="label" for="wallet_text_{{ $loc }}">{{ config('fidelite.locales.'.$loc) }}</label>
+                            <input class="input" id="wallet_text_{{ $loc }}" name="wallet_text[{{ $loc }}]" maxlength="120" dir="auto" value="{{ old('wallet_text.'.$loc, $shop->wallet_text[$loc] ?? '') }}" placeholder="{{ \App\Services\Wallet\Wallet::defaultNearText($loc) }}">
+                        </div>
+                    @endforeach
+                    <p class="hint">Vide = texte proposé. Variables : @foreach (\App\Services\Wallet\Wallet::NEAR_TOKENS as $t => $help)<b class="font-mono text-navy" title="{{ $help }}">{{ $t }}</b> ({{ mb_strtolower(rtrim($help, '.')) }})@if (! $loop->last), @endif @endforeach.</p>
+                </div>
+                <script>
+                    document.querySelector('[data-geolocate]')?.addEventListener('click', () => {
+                        const status = document.querySelector('[data-geo-status]');
+                        if (!navigator.geolocation) { status.textContent = 'Position indisponible sur cet appareil.'; return; }
+                        status.textContent = 'Recherche de la position…';
+                        navigator.geolocation.getCurrentPosition(pos => {
+                            document.getElementById('latitude').value = pos.coords.latitude.toFixed(7);
+                            document.getElementById('longitude').value = pos.coords.longitude.toFixed(7);
+                            status.textContent = 'Position trouvée (précision ' + Math.round(pos.coords.accuracy) + ' m). Enregistrez pour la garder.';
+                        }, () => { status.textContent = 'Position refusée : autorisez la localisation pour ce site, ou saisissez-la.'; }, { enableHighAccuracy: true, timeout: 15000 });
+                    });
+                </script>
+            @endif
+        </section>
+
         <section class="card grid gap-5 p-6">
             <div class="flex items-center gap-2"><h2 class="font-extrabold text-navy">Avis et réseaux sociaux</h2>@unless($shop->allows('links'))<span class="pro">Essentiel</span>@endunless</div>
             @unless ($shop->allows('links'))
