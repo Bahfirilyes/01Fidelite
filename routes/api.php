@@ -31,3 +31,7 @@ Route::prefix('wallet/apple/v1')->middleware('throttle:120,1,applewallet')->grou
     Route::get('/passes/{passType}/{serial}', [AppleWalletServiceController::class, 'pass']);
     Route::post('/log', [AppleWalletServiceController::class, 'log']);
 });
+
+// Assistant WhatsApp : webhook de l'API WhatsApp Cloud (adresse à inscrire dans l'application Meta)
+Route::get('/whatsapp/webhook', [\App\Http\Controllers\WhatsApp\WebhookController::class, 'verify']);
+Route::post('/whatsapp/webhook', [\App\Http\Controllers\WhatsApp\WebhookController::class, 'receive'])->middleware('throttle:600,1,whatsapp');

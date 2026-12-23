@@ -1,0 +1,28 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+class WhatsAppConversation extends Model
+{
+    protected $table = 'whatsapp_conversations';
+
+    protected $fillable = ['wa_id', 'name', 'bot_paused_until', 'last_inbound_at'];
+
+    protected function casts(): array
+    {
+        return ['bot_paused_until' => 'datetime', 'last_inbound_at' => 'datetime'];
+    }
+
+    public function messages(): HasMany
+    {
+        return $this->hasMany(WhatsAppMessage::class, 'conversation_id');
+    }
+
+    public function botPaused(): bool
+    {
+        return $this->bot_paused_until !== null && $this->bot_paused_until->isFuture();
+    }
+}

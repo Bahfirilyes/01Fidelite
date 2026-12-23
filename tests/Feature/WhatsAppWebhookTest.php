@@ -1,0 +1,132 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Jobs\ReplyToWhatsApp;
+use App\Models\WhatsAppConversation;
+use App\Models\WhatsAppMessage;
+use App\Services\WhatsApp\Assistant;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\Http;
+use Tests\TestCase;
+
+class WhatsAppWebhookTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        config([
+            'whatsapp.enabled' => true,
+            'whatsapp.verify_token' => 'verif',
+            'whatsapp.app_secret' => 'secret',
+            'whatsapp.access_token' => 'token',
+            'whatsapp.phone_number_id' => '111',
+            'whatsapp.debounce' => 0,
+        ]);
+    }
+
+    private function webhook(array $payload)
+    {
+        $body = json_encode($payload);
+
+        return $this->call('POST', '/api/whatsapp/webhook', [], [], [], [
+            'CONTENT_TYPE' => 'application/json',
+            'HTTP_X_HUB_SIGNATURE_256' => 'sha256='.hash_hmac('sha256', $body, 'secret'),
+        ], $body);
+    }
+
+    private function payload(string $field, array $value): array
+    {
+        return ['object' => 'whatsapp_business_account', 'entry' => [['changes' => [[
+            'field' => $field,
+            'value' => ['messaging_product' => 'whatsapp', 'metadata' => ['phone_number_id' => '111']] + $value,
+        ]]]]];
+    }
+
+    private function customerText(string $id, string $text): array
+    {
+        return $this->payload('messages', [
+            'contacts' => [['profile' => ['name' => 'Sofiane'], 'wa_id' => '213555000111']],
+            'messages' => [['from' => '213555000111', 'id' => $id, 'type' => 'text', 'text' => ['body' => $text]]],
+        ]);
+    }
+
+    public function test_verification_meta(): void
+    {
+        $this->get('/api/whatsapp/webhook?hub.mode=subscribe&hub.verify_token=verif&hub.challenge=42')->assertOk()->assertSee('42');
+        $this->get('/api/whatsapp/webhook?hub.mode=subscribe&hub.verify_token=faux&hub.challenge=42')->assertForbidden();
+    }
+
+    public function test_signature_obligatoire(): void
+    {
+        $this->postJson('/api/whatsapp/webhook', $this->customerText('wamid.1', 'salam'))->assertForbidden();
+        $this->assertDatabaseCount('whatsapp_messages', 0);
+    }
+
+    public function test_message_client_enregistre_et_reponse_lancee(): void
+    {
+        Bus::fake();
+        $this->webhook($this->customerText('wamid.1', 'كارطة'))->assertOk();
+        $this->webhook($this->customerText('wamid.1', 'كارطة'))->assertOk(); // renvoi de Meta : ignoré
+
+        $this->assertDatabaseCount('whatsapp_messages', 1);
+        $conversation = WhatsAppConversation::firstOrFail();
+        $this->assertSame('Sofiane', $conversation->name);
+        Bus::assertDispatchedAfterResponse(ReplyToWhatsApp::class, 1);
+    }
+
+    public function test_reponse_envoyee_avec_claude(): void
+    {
+        Http::fake(['graph.facebook.com/*' => Http::response(['messages' => [['id' => 'wamid.out']]])]);
+        $this->mock(Assistant::class)->shouldReceive('reply')->once()->andReturn('مرحبا! الكارطة بلاش حتى 30 زبون.');
+
+        $this->webhook($this->customerText('wamid.1', 'كارطة'));
+
+        $this->assertDatabaseHas('whatsapp_messages', ['wamid' => 'wamid.out', 'author' => 'bot', 'direction' => 'out']);
+        Http::assertSent(fn ($r) => str_contains($r->url(), '/111/messages') && ($r['text']['body'] ?? null) === 'مرحبا! الكارطة بلاش حتى 30 زبون.' && $r['to'] === '213555000111');
+    }
+
+    public function test_seul_le_dernier_message_declenche_une_reponse(): void
+    {
+        Http::fake(['graph.facebook.com/*' => Http::response(['messages' => [['id' => 'wamid.out']]])]);
+        $this->mock(Assistant::class)->shouldReceive('reply')->once()->andReturn('ok');
+
+        $conversation = WhatsAppConversation::create(['wa_id' => '213555000111']);
+        $first = $conversation->messages()->create(['wamid' => 'a', 'direction' => 'in', 'author' => 'client', 'body' => 'salam']);
+        $second = $conversation->messages()->create(['wamid' => 'b', 'direction' => 'in', 'author' => 'client', 'body' => 'chhal soum?']);
+
+        ReplyToWhatsApp::dispatchSync($first->id);
+        ReplyToWhatsApp::dispatchSync($second->id);
+
+        $this->assertSame(1, WhatsAppMessage::where('author', 'bot')->count());
+    }
+
+    public function test_le_proprietaire_prend_la_main(): void
+    {
+        $conversation = WhatsAppConversation::create(['wa_id' => '213555000111']);
+
+        $this->webhook($this->payload('smb_message_echoes', [
+            'message_echoes' => [['from' => '213699082386', 'to' => '213555000111', 'id' => 'wamid.h', 'type' => 'text', 'text' => ['body' => 'Je vous appelle']]],
+        ]))->assertOk();
+
+        $this->assertTrue($conversation->fresh()->botPaused());
+        $this->assertDatabaseHas('whatsapp_messages', ['wamid' => 'wamid.h', 'author' => 'humain']);
+
+        // pendant la pause, Claude ne répond pas
+        Http::fake();
+        $this->mock(Assistant::class)->shouldNotReceive('reply');
+        $this->webhook($this->customerText('wamid.2', 'merci'));
+        Http::assertNotSent(fn ($r) => isset($r['text']));
+    }
+
+    public function test_autre_numero_ignore(): void
+    {
+        $payload = $this->customerText('wamid.1', 'salam');
+        $payload['entry'][0]['changes'][0]['value']['metadata']['phone_number_id'] = '999';
+        $this->webhook($payload)->assertOk();
+        $this->assertDatabaseCount('whatsapp_messages', 0);
+    }
+}

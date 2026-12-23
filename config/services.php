@@ -41,4 +41,9 @@ return [
         'admin_url' => env('ADMIN_CENTRAL_URL', 'http://127.0.0.1:8100'),
     ],
 
+    // Claude (assistant WhatsApp) : sans clé, le SDK cherche ANTHROPIC_API_KEY ou un profil `ant auth login`
+    'anthropic' => [
+        'key' => env('ANTHROPIC_API_KEY'),
+    ],
+
 ];
