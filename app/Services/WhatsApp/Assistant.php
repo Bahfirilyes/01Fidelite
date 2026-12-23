@@ -4,14 +4,16 @@ namespace App\Services\WhatsApp;
 
 use Anthropic\Client;
 use App\Models\WhatsAppConversation;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use RuntimeException;
 
-/** Rédige la réponse de Claude à une conversation WhatsApp. */
+/** Rédige la réponse à une conversation WhatsApp, avec Gemini ou Claude (config whatsapp.ai). */
 class Assistant
 {
     public function __construct(private ?Client $client = null) {}
 
-    /** Réponse à envoyer, ou null si Claude n'a rien à dire (refus, erreur). */
+    /** Réponse à envoyer, ou null si l'IA n'a rien à dire (refus, réponse vide). */
     public function reply(WhatsAppConversation $conversation): ?string
     {
         $messages = $this->messages($conversation);
@@ -19,6 +21,47 @@ class Assistant
             return null;
         }
 
+        return config('whatsapp.ai') === 'claude'
+            ? $this->claude($conversation, $messages)
+            : $this->gemini($conversation, $messages);
+    }
+
+    private function gemini(WhatsAppConversation $conversation, array $messages): ?string
+    {
+        $response = Http::withHeaders(['x-goog-api-key' => (string) config('whatsapp.gemini_key')])
+            ->acceptJson()->timeout(60)
+            ->post(sprintf('https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent', config('whatsapp.gemini_model')), [
+                'systemInstruction' => ['parts' => [['text' => $this->systemPrompt()]]],
+                'contents' => array_map(fn ($m) => [
+                    'role' => $m['role'] === 'assistant' ? 'model' : 'user',
+                    'parts' => [['text' => $m['content']]],
+                ], $messages),
+                'generationConfig' => ['maxOutputTokens' => 4096],
+            ]);
+
+        if ($response->failed()) {
+            throw new RuntimeException('Gemini : requête refusée ('.$response->status().') '.$response->body());
+        }
+
+        $text = collect($response->json('candidates.0.content.parts', []))
+            ->reject(fn ($part) => ! empty($part['thought']))
+            ->pluck('text')->implode('');
+
+        if (trim($text) === '') {
+            Log::warning('WhatsApp : Gemini n\'a pas répondu', [
+                'conversation' => $conversation->id,
+                'finish' => $response->json('candidates.0.finishReason'),
+                'blocked' => $response->json('promptFeedback.blockReason'),
+            ]);
+
+            return null;
+        }
+
+        return trim($text);
+    }
+
+    private function claude(WhatsAppConversation $conversation, array $messages): ?string
+    {
         $response = $this->client()->beta->messages->create(
             model: config('whatsapp.model'),
             maxTokens: 8000,

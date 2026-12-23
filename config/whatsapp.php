@@ -18,6 +18,13 @@ return [
     // Lien donné aux commerçants pour créer leur carte (démo en direct puis inscription)
     'signup_url' => env('WHATSAPP_SIGNUP_URL', 'https://01consulting.eu/dz/fidelite.html#essai'),
 
+    // Intelligence qui rédige les réponses : gemini (formule gratuite de Google) ou claude (payant, à la consommation)
+    'ai' => env('WHATSAPP_AI', 'gemini'),
+
+    // Gemini : clé créée sur aistudio.google.com. Formule gratuite : Google utilise les conversations pour ses produits.
+    'gemini_key' => env('GEMINI_API_KEY'),
+    'gemini_model' => env('WHATSAPP_GEMINI_MODEL', 'gemini-3.8-flash'),
+
     // Claude
     'model' => env('WHATSAPP_CLAUDE_MODEL', 'claude-opus-5-6'),
     'effort' => env('WHATSAPP_CLAUDE_EFFORT', 'low'),     // low | medium | high : low = réponses rapides

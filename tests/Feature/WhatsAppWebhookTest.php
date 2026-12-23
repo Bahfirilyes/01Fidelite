@@ -122,6 +122,38 @@ class WhatsAppWebhookTest extends TestCase
         Http::assertNotSent(fn ($r) => isset($r['text']));
     }
 
+    public function test_reponse_redigee_par_gemini(): void
+    {
+        config(['whatsapp.ai' => 'gemini', 'whatsapp.gemini_key' => 'gkey', 'whatsapp.gemini_model' => 'gemini-test']);
+        Http::fake([
+            'generativelanguage.googleapis.com/*' => Http::response(['candidates' => [['content' => ['role' => 'model', 'parts' => [
+                ['text' => 'je réfléchis', 'thought' => true],
+                ['text' => 'Salam ! La carte est gratuite jusqu\'à 30 clients.'],
+            ]]]]]),
+            'graph.facebook.com/*' => Http::response(['messages' => [['id' => 'wamid.out']]]),
+        ]);
+
+        $conversation = WhatsAppConversation::create(['wa_id' => '213555000111']);
+        $conversation->messages()->create(['wamid' => 'a', 'direction' => 'out', 'author' => 'humain', 'body' => 'Bonjour']);
+        $conversation->messages()->create(['wamid' => 'b', 'direction' => 'in', 'author' => 'client', 'body' => 'salam']);
+        $conversation->messages()->create(['wamid' => 'c', 'direction' => 'out', 'author' => 'bot', 'body' => 'Wach t7eb ?']);
+        $last = $conversation->messages()->create(['wamid' => 'd', 'direction' => 'in', 'author' => 'client', 'body' => 'chhal soum?']);
+
+        ReplyToWhatsApp::dispatchSync($last->id);
+
+        Http::assertSent(function ($r) {
+            if (! str_contains($r->url(), 'generativelanguage.googleapis.com')) {
+                return false;
+            }
+
+            return str_contains($r->url(), '/models/gemini-test:generateContent')
+                && $r->header('x-goog-api-key') === ['gkey']
+                && str_contains($r['systemInstruction']['parts'][0]['text'], '2 500 DA')
+                && array_column($r['contents'], 'role') === ['user', 'model', 'user']; // commence par le client
+        });
+        $this->assertDatabaseHas('whatsapp_messages', ['author' => 'bot', 'body' => 'Salam ! La carte est gratuite jusqu\'à 30 clients.']);
+    }
+
     public function test_autre_numero_ignore(): void
     {
         $payload = $this->customerText('wamid.1', 'salam');
