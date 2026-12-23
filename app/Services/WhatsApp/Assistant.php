@@ -30,6 +30,8 @@ class Assistant
     {
         $response = Http::withHeaders(['x-goog-api-key' => (string) config('whatsapp.gemini_key')])
             ->acceptJson()->timeout(60)
+            // Google refuse ce serveur en IPv6 (page 403 générique), comme pour Google Wallet
+            ->withOptions(['force_ip_resolve' => 'v4'])
             ->post(sprintf('https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent', config('whatsapp.gemini_model')), [
                 'systemInstruction' => ['parts' => [['text' => $this->systemPrompt()]]],
                 'contents' => array_map(fn ($m) => [
