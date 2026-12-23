@@ -24,7 +24,8 @@ class ReplyToWhatsApp
     public function handle(Assistant $assistant, Cloud $cloud): void
     {
         $message = WhatsAppMessage::find($this->messageId);
-        if (! $message || ! config('whatsapp.enabled')) {
+        // robot coupé depuis l'admin : le propriétaire répond lui-même, les messages restent enregistrés
+        if (! $message || ! config('whatsapp.enabled') || config('whatsapp.paused')) {
             return;
         }
 

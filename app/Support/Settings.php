@@ -84,6 +84,10 @@ class Settings
             }
         }
 
+        if (array_key_exists('whatsapp_paused', $s)) {
+            config(['whatsapp.paused' => (bool) $s['whatsapp_paused']]);
+        }
+
         foreach ($s['plans'] ?? [] as $plan => $values) {
             if (config()->has("fidelite.plans.$plan")) {
                 config(["fidelite.plans.$plan" => array_merge(config("fidelite.plans.$plan"), $values)]);

@@ -104,8 +104,21 @@ class WhatsAppWebhookTest extends TestCase
         $this->assertSame(1, WhatsAppMessage::where('author', 'bot')->count());
     }
 
+    public function test_le_robot_continue_apres_une_reponse_du_proprietaire(): void
+    {
+        $conversation = WhatsAppConversation::create(['wa_id' => '213555000111']);
+
+        $this->webhook($this->payload('smb_message_echoes', [
+            'message_echoes' => [['from' => '213699082386', 'to' => '213555000111', 'id' => 'wamid.h', 'type' => 'text', 'text' => ['body' => 'Je vous appelle']]],
+        ]))->assertOk();
+
+        $this->assertFalse($conversation->fresh()->botPaused());
+        $this->assertDatabaseHas('whatsapp_messages', ['wamid' => 'wamid.h', 'author' => 'humain']);
+    }
+
     public function test_le_proprietaire_prend_la_main(): void
     {
+        config(['whatsapp.human_pause_hours' => 12]);
         $conversation = WhatsAppConversation::create(['wa_id' => '213555000111']);
 
         $this->webhook($this->payload('smb_message_echoes', [
@@ -149,9 +162,28 @@ class WhatsAppWebhookTest extends TestCase
             return str_contains($r->url(), '/models/gemini-test:generateContent')
                 && $r->header('x-goog-api-key') === ['gkey']
                 && str_contains($r['systemInstruction']['parts'][0]['text'], '2 500 DA')
+                && $r['generationConfig']['thinkingConfig']['thinkingLevel'] === 'low'
                 && array_column($r['contents'], 'role') === ['user', 'model', 'user']; // commence par le client
         });
         $this->assertDatabaseHas('whatsapp_messages', ['author' => 'bot', 'body' => 'Salam ! La carte est gratuite jusqu\'à 30 clients.']);
+    }
+
+    public function test_gemini_surcharge_on_reessaie(): void
+    {
+        config(['whatsapp.ai' => 'gemini', 'whatsapp.gemini_key' => 'gkey', 'whatsapp.gemini_model' => 'gemini-test']);
+        Http::fake([
+            'generativelanguage.googleapis.com/*' => Http::sequence()
+                ->push(['error' => ['message' => 'high demand']], 503)
+                ->push(['candidates' => [['content' => ['role' => 'model', 'parts' => [['text' => 'Salam !']]]]]]),
+            'graph.facebook.com/*' => Http::response(['messages' => [['id' => 'wamid.out']]]),
+        ]);
+
+        $conversation = WhatsAppConversation::create(['wa_id' => '213555000111']);
+        $last = $conversation->messages()->create(['wamid' => 'a', 'direction' => 'in', 'author' => 'client', 'body' => 'salam']);
+
+        ReplyToWhatsApp::dispatchSync($last->id);
+
+        $this->assertDatabaseHas('whatsapp_messages', ['author' => 'bot', 'body' => 'Salam !']);
     }
 
     public function test_autre_numero_ignore(): void

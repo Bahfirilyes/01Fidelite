@@ -29,7 +29,10 @@ class Assistant
     private function gemini(WhatsAppConversation $conversation, array $messages): ?string
     {
         $response = Http::withHeaders(['x-goog-api-key' => (string) config('whatsapp.gemini_key')])
-            ->acceptJson()->timeout(60)
+            ->acceptJson()->timeout(30)
+            // Gemini gratuit renvoie souvent 503 « high demand » (ou 429) : on réessaie après une pause
+            ->retry(3, 3000, fn ($e) => $e instanceof \Illuminate\Http\Client\ConnectionException
+                || in_array($e->response?->status(), [429, 500, 503], true), throw: false)
             // Google refuse ce serveur en IPv6 (page 403 générique), comme pour Google Wallet
             ->withOptions(['force_ip_resolve' => 'v4'])
             ->post(sprintf('https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent', config('whatsapp.gemini_model')), [
@@ -38,7 +41,11 @@ class Assistant
                     'role' => $m['role'] === 'assistant' ? 'model' : 'user',
                     'parts' => [['text' => $m['content']]],
                 ], $messages),
-                'generationConfig' => ['maxOutputTokens' => 4096],
+                'generationConfig' => [
+                    'maxOutputTokens' => 4096,
+                    // réflexion courte : sinon plus de 60 s de réflexion avec le long message système
+                    'thinkingConfig' => ['thinkingLevel' => 'low'],
+                ],
             ]);
 
         if ($response->failed()) {

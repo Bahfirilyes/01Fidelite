@@ -7,6 +7,8 @@
 return [
     // Interrupteur général : à false, les messages sont enregistrés mais Claude ne répond pas
     'enabled' => (bool) env('WHATSAPP_BOT_ENABLED', false),
+    // interrupteur de l'admin central (réglage en base « whatsapp_paused ») : true = le robot ne répond plus
+    'paused' => false,
 
     // Meta : application développeur et numéro
     'verify_token' => env('WHATSAPP_VERIFY_TOKEN'),       // choisi par nous, recopié dans Meta (Webhook)
@@ -33,6 +35,7 @@ return [
     // Attente avant de répondre, pour regrouper les messages envoyés à la suite (secondes)
     'debounce' => (int) env('WHATSAPP_DEBOUNCE', 6),
 
-    // Quand le propriétaire répond lui-même depuis son téléphone, Claude se tait dans cette conversation (heures)
-    'human_pause_hours' => (int) env('WHATSAPP_HUMAN_PAUSE_HOURS', 12),
+    // Quand le propriétaire répond lui-même depuis son téléphone, le robot peut se taire dans cette conversation (heures).
+    // 0 = le robot continue de répondre (ses réponses tiennent compte de ce que le propriétaire a écrit).
+    'human_pause_hours' => (int) env('WHATSAPP_HUMAN_PAUSE_HOURS', 0),
 ];
