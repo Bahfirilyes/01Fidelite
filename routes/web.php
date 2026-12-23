@@ -16,6 +16,9 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/', fn () => auth()->check() ? redirect()->route('dashboard') : redirect()->route('login'));
 
+// Politique de confidentialité (exigée par Meta pour l'application WhatsApp)
+Route::view('/confidentialite', 'legal.privacy')->name('privacy');
+
 // Carte client (publique)
 Route::prefix('c/{shop:slug}')->name('card.')->group(function () {
     Route::get('/', [CardController::class, 'join'])->name('join');
