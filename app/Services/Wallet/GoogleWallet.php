@@ -74,7 +74,7 @@ class GoogleWallet
             'accountName' => mb_substr($customer->name, 0, 40),
             'loyaltyPoints' => [
                 'label' => __('card.wallet_stamps', [], $locale),
-                'balance' => ['string' => $customer->stamps.' / '.$shop->stamps_required],
+                'balance' => ['string' => $customer->balance().' / '.$shop->goal()],
             ],
             'barcode' => ['type' => 'QR_CODE', 'value' => $customer->scanUrl(), 'alternateText' => $customer->name],
             'heroImage' => ['sourceUri' => ['uri' => Wallet::stripUrl($customer)]],

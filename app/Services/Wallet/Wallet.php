@@ -76,8 +76,8 @@ class Wallet
         return mb_substr(trim(strtr($text, [
             '{prénom}' => $customer->name,
             '{prenom}' => $customer->name,
-            '{tampons}' => (string) $customer->stamps,
-            '{total}' => (string) $shop->stamps_required,
+            '{tampons}' => (string) $customer->balance(),
+            '{total}' => (string) $shop->goal(),
             '{reste}' => (string) $customer->stampsLeft(),
             '{cadeau}' => (string) $shop->tr('reward', $locale, $shop->activeDefaultLocale()),
             '{commerce}' => $shop->name,
@@ -94,7 +94,7 @@ class Wallet
     public static function stripUrl(Customer $customer): string
     {
         // la version change avec les tampons et la couleur : Google retélécharge l'image
-        $v = substr(md5($customer->stamps.'|'.$customer->shop->stamps_required.'|'.$customer->shop->color), 0, 10);
+        $v = substr(md5($customer->balance().'|'.$customer->shop->goal().'|'.$customer->shop->color), 0, 10);
 
         return route('wallet.strip', [$customer->token, $v]);
     }

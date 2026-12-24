@@ -19,7 +19,12 @@ class CardSettingsController extends Controller
     {
         $shop = $request->attributes->get('shop');
         $data = $request->validate([
+            'program' => ['required', Rule::in(Shop::PROGRAMS)],
             'stamps_required' => ['required', 'integer', 'min:3', 'max:20'],
+            'point_step' => ['required_if:program,points', 'nullable', 'integer', 'min:1', 'max:1000000'],
+            'point_value' => ['required_if:program,points', 'nullable', 'integer', 'min:1', 'max:1000'],
+            'points_required' => ['required_if:program,points', 'nullable', 'integer', 'min:1', 'max:1000000'],
+            'bonus_points' => ['nullable', 'integer', 'min:0', 'max:100000'],
             'reward' => ['required', 'array'],
             'reward.*' => ['nullable', 'string', 'max:80'],
             'reward.'.$shop->activeDefaultLocale() => ['required'],
@@ -29,10 +34,15 @@ class CardSettingsController extends Controller
             'referral' => ['boolean'],
             'stamp_icon' => ['sometimes', Rule::in(array_keys(config('fidelite.stamp_icons')))],
             'theme' => ['sometimes', Rule::in(array_filter(array_keys(config('fidelite.themes')), fn ($t) => $shop->planAllowsTheme($t)))],
-        ], ['reward.*.required' => 'Indiquez le cadeau.', 'theme.in' => 'Ce thème n\'est pas inclus dans votre formule.'], ['stamps_required' => 'nombre de tampons', 'reward' => 'cadeau']);
+        ], ['reward.*.required' => 'Indiquez le cadeau.', 'theme.in' => 'Ce thème n\'est pas inclus dans votre formule.'], ['stamps_required' => 'nombre de tampons', 'reward' => 'cadeau', 'point_step' => 'tranche en DA', 'point_value' => 'points par tranche', 'points_required' => 'points pour le cadeau', 'bonus_points' => 'points offerts']);
 
         $shop->update([
+            'program' => $data['program'],
             'stamps_required' => $data['stamps_required'],
+            'point_step' => $data['point_step'] ?? $shop->point_step,
+            'point_value' => $data['point_value'] ?? $shop->point_value,
+            'points_required' => $data['points_required'] ?? $shop->points_required,
+            'bonus_points' => $data['bonus_points'] ?? $shop->bonus_points,
             'reward' => array_map(fn ($v) => trim((string) $v), $data['reward']),
             'stamp_method' => $data['stamp_method'],
             'cooldown_minutes' => $data['cooldown_minutes'],

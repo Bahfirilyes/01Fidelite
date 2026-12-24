@@ -60,7 +60,7 @@ class CardController extends Controller
             $customer->forceFill(['referred_by' => $referrer->id])->saveQuietly();
         }
         if ($shop->welcome_stamp) {
-            $customer->addStamp('welcome');
+            $customer->addBonus('welcome');
         }
 
         return $this->remember($shop, $customer, redirect()->to($customer->cardUrl())->with('ok', __('card.welcome', ['name' => $customer->name])));
@@ -92,14 +92,32 @@ class CardController extends Controller
         if (! $shop->acceptsCode()) {
             return $back->with('error', __('card.code_disabled'));
         }
-        if ($customer->rewardReady()) {
+        if (! $shop->isPoints() && $customer->rewardReady()) {
             return $back->with('error', __('card.already_full'));
         }
         if ($next = $customer->nextStampAt()) {
             return $back->with('error', __('card.cooldown', ['time' => $next->format('H:i')]));
         }
+        if ($shop->isPoints()) {
+            $amount = (int) preg_replace('/\D/', '', (string) $request->input('amount'));
+            if ($amount < 1 || $amount > 10_000_000) {
+                return $back->with('error', __('card.amount_missing'));
+            }
+            if (! $shop->pointsFor($amount)) {
+                return $back->with('error', __('card.amount_small', ['step' => number_format($shop->point_step, 0, ',', ' ')]));
+            }
+        }
         if ($error = $this->checkCode($request, $customer)) {
             return $back->with('error', $error);
+        }
+
+        if ($shop->isPoints()) {
+            $points = $customer->addPurchase($amount, 'code');
+
+            return $back->with('ok', $customer->rewardReady()
+                    ? __('card.points_full', ['p' => $points])
+                    : __('card.points_added', ['p' => $points, 'da' => number_format($customer->amountLeft(), 0, ',', ' ')]))
+                ->with('celebrate', $customer->rewardReady() ? 'reward' : 'stamp');
         }
 
         $customer->addStamp('code');

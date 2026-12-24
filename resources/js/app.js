@@ -69,6 +69,29 @@ if (stampPreview) {
     render();
 }
 
+// « Ma carte de fidélité » : carte à tampons ou à points (affiche les champs du type choisi + exemple chiffré)
+const programs = document.querySelectorAll('[data-program]');
+if (programs.length) {
+    const fmt = (n) => Math.round(n).toLocaleString('fr-FR').replace(/\u202f|\u00a0/g, ' ');
+    const sync = () => {
+        const p = document.querySelector('[data-program]:checked')?.value || 'stamps';
+        document.querySelectorAll('[data-program-box]').forEach((b) => { b.hidden = b.dataset.programBox !== p; });
+    };
+    const example = () => {
+        const out = document.querySelector('[data-pt-example]');
+        if (! out) return;
+        const step = Number(document.getElementById('point_step').value) || 0;
+        const val = Number(document.getElementById('point_value').value) || 0;
+        const goal = Number(document.getElementById('points_required').value) || 0;
+        out.textContent = step && val && goal
+            ? `${fmt(step)} DA = ${fmt(val)} point${val > 1 ? 's' : ''} · cadeau à ${fmt(goal)} points, soit ${fmt(Math.ceil(goal / val) * step)} DA d'achats.`
+            : 'Renseignez les trois champs.';
+    };
+    programs.forEach((r) => r.addEventListener('change', sync));
+    document.querySelectorAll('[data-pt]').forEach((i) => i.addEventListener('input', example));
+    sync(); example();
+}
+
 // Paramètres : la langue par défaut est choisie parmi les langues cochées
 const defaultLocale = document.querySelector('[data-default-locale]');
 if (defaultLocale) {

@@ -19,7 +19,7 @@ class Shop extends Model
 
     protected $fillable = [
         'name', 'slug', 'activity', 'phone', 'whatsapp', 'address', 'wilaya', 'latitude', 'longitude', 'wallet_text', 'logo_path', 'color', 'theme', 'stamp_icon',
-        'locales', 'default_locale', 'stamps_required', 'reward', 'stamp_method', 'stamp_code',
+        'locales', 'default_locale', 'stamps_required', 'program', 'point_step', 'point_value', 'points_required', 'bonus_points', 'reward', 'stamp_method', 'stamp_code',
         'cooldown_minutes', 'welcome_stamp', 'referral', 'push_auto', 'push_texts', 'google_review_url', 'instagram', 'facebook', 'tiktok', 'website',
         'plan', 'expires_at', 'is_active',
     ];
@@ -42,12 +42,16 @@ class Shop extends Model
             'is_active' => 'boolean',
             'expires_at' => 'date',
             'stamps_required' => 'integer',
+            'point_step' => 'integer',
+            'point_value' => 'integer',
+            'points_required' => 'integer',
+            'bonus_points' => 'integer',
             'cooldown_minutes' => 'integer',
         ];
     }
 
     /** Champs affichés sur les cartes Wallet : s'ils changent, les cartes des clients sont mises à jour. */
-    private const WALLET_FIELDS = ['name', 'logo_path', 'color', 'reward', 'stamps_required', 'address', 'wilaya', 'phone', 'latitude', 'longitude', 'wallet_text', 'locales', 'default_locale', 'plan', 'expires_at'];
+    private const WALLET_FIELDS = ['name', 'logo_path', 'color', 'reward', 'stamps_required', 'program', 'points_required', 'address', 'wilaya', 'phone', 'latitude', 'longitude', 'wallet_text', 'locales', 'default_locale', 'plan', 'expires_at'];
 
     protected static function booted(): void
     {
@@ -214,6 +218,51 @@ class Shop extends Model
     }
 
     /* ---------- Carte ---------- */
+
+    public const PROGRAMS = ['stamps', 'points'];
+
+    /** Carte à points selon le montant dépensé (sinon : carte à tampons). */
+    public function isPoints(): bool
+    {
+        return $this->program === 'points';
+    }
+
+    /** Tampons ou points nécessaires pour le cadeau. */
+    public function goal(): int
+    {
+        return max(1, $this->isPoints() ? (int) $this->points_required : (int) $this->stamps_required);
+    }
+
+    /** Points gagnés pour un achat : par tranche entière de point_step DA. */
+    public function pointsFor(int $amount): int
+    {
+        return intdiv(max(0, $amount), max(1, (int) $this->point_step)) * max(1, (int) $this->point_value);
+    }
+
+    /** Montant d'achat (DA) nécessaire pour gagner N points. */
+    public function amountFor(int $points): int
+    {
+        return (int) ceil(max(0, $points) / max(1, (int) $this->point_value)) * max(1, (int) $this->point_step);
+    }
+
+    /** Montant d'achat total pour obtenir le cadeau. */
+    public function goalAmount(): int
+    {
+        return $this->amountFor($this->goal());
+    }
+
+    /** Colonne du solde des clients selon le programme. */
+    public function balanceColumn(): string
+    {
+        return $this->isPoints() ? 'points' : 'stamps';
+    }
+
+    /** « Proche du cadeau » : plus qu'un tampon, ou moins de 10 % des points. */
+    public function almostLeft(): int
+    {
+        return $this->isPoints() ? max(1, (int) ceil($this->goal() * 0.1)) : 1;
+    }
+
 
     public function acceptsCode(): bool
     {

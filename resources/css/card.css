@@ -170,3 +170,13 @@ a { color: inherit; }
 .referral-copied[hidden] { display: none; }
 .referral-count { margin: 10px 0 0; text-align: center; font-weight: 700; font-size: 14px; color: var(--c); }
 .invited { margin: 10px auto 0; padding: 8px 14px; border-radius: 12px; background: color-mix(in srgb, var(--c) 10%, #fff); color: var(--ink); font-weight: 600; font-size: 14.5px; max-width: 34ch; }
+
+/* ---------- Carte à points (montant dépensé) ---------- */
+.loyalty.points .points-bar { position: relative; z-index: 1; height: 16px; border-radius: 99px; background: rgba(255,255,255,.22); overflow: hidden; margin: 4px 0 10px; }
+.loyalty.points .points-bar i { display: block; height: 100%; min-width: 16px; border-radius: inherit; background: #fff; box-shadow: 0 0 14px rgba(255,255,255,.6); transition: width .8s cubic-bezier(.2,.8,.2,1); }
+.loyalty.points.is-ready .points-bar i { background: #ffd34d; }
+.loyalty.points .points-rule { position: relative; z-index: 1; margin: 0 0 14px; font-size: 13px; opacity: .85; font-weight: 600; }
+.btn.big.gold { margin-top: 10px; background: #f5b301; color: #1b1300; box-shadow: 0 8px 22px -10px #f5b301; }
+.dialog .amount { width: 100%; height: 60px; text-align: center; font: inherit; font-size: 30px; font-weight: 800; border-radius: 14px; border: 1px solid var(--field-line); background: var(--field); margin-bottom: 14px; color: var(--ink); }
+.dialog .amount:focus { outline: none; border-color: var(--c); }
+.dialog-title { text-align: center; font-weight: 800; margin: 0 0 12px; }

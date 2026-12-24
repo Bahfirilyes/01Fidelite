@@ -4,7 +4,7 @@
 <div class="flex flex-wrap items-end justify-between gap-4">
     <div>
         <h1 class="text-3xl font-extrabold text-navy">{{ $shop->name }}</h1>
-        <p class="mt-1 text-muted">Carte : {{ $shop->stamps_required }} tampons = {{ $shop->tr('reward', $shop->activeDefaultLocale()) }}</p>
+        <p class="mt-1 text-muted">Carte : {{ $shop->isPoints() ? number_format($shop->goal(), 0, ',', ' ').' points ('.number_format($shop->goalAmount(), 0, ',', ' ').' DA d\'achats)' : $shop->stamps_required.' tampons' }} = {{ $shop->tr('reward', $shop->activeDefaultLocale()) }}</p>
     </div>
     <div class="flex flex-wrap gap-2">
         <a class="btn btn-line" href="{{ route('poster.index') }}">Affiche QR code</a>

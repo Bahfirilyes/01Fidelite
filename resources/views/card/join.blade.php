@@ -9,16 +9,20 @@
             @unless ($shop->logoIsWide())<p class="hero-name">{{ $shop->name }}</p>@endunless
         @endif
         <p class="eyebrow">{{ __('card.join_title') }}</p>
-        <div class="preview" aria-hidden="true">
-            @for ($i = 1; $i <= $shop->stamps_required; $i++)
-                <span class="dot {{ $i <= 2 ? 'on' : '' }}"></span>
-            @endfor
-        </div>
-        <p class="lead">{{ __('card.join_reward', ['n' => $shop->stamps_required]) }}</p>
+        @if ($shop->isPoints())
+            <p class="lead">{{ __('card.join_reward_points', ['da' => number_format($shop->goalAmount(), 0, ',', ' ')]) }}</p>
+        @else
+            <div class="preview" aria-hidden="true">
+                @for ($i = 1; $i <= $shop->stamps_required; $i++)
+                    <span class="dot {{ $i <= 2 ? 'on' : '' }}"></span>
+                @endfor
+            </div>
+            <p class="lead">{{ __('card.join_reward', ['n' => $shop->stamps_required]) }}</p>
+        @endif
         <p class="reward-big">{{ $shop->tr('reward', app()->getLocale(), $shop->activeDefaultLocale()) }}</p>
-        <p class="muted">{{ __('card.join_how') }}</p>
-        @if ($shop->welcome_stamp)<p class="badge">{{ __('card.welcome_stamp') }}</p>@endif
-        @if ($referrer)<p class="invited">{{ __('card.invited_by', ['name' => $referrer->name]) }}</p>@endif
+        <p class="muted">{{ $shop->isPoints() ? __('card.join_how_points') : __('card.join_how') }}</p>
+        @if ($shop->welcome_stamp && (! $shop->isPoints() || $shop->bonus_points))<p class="badge">{{ $shop->isPoints() ? __('card.welcome_points', ['p' => $shop->bonus_points]) : __('card.welcome_stamp') }}</p>@endif
+        @if ($referrer)<p class="invited">{{ $shop->isPoints() ? __('card.invited_by_points', ['name' => $referrer->name]) : __('card.invited_by', ['name' => $referrer->name]) }}</p>@endif
     </section>
 
     @if ($full)

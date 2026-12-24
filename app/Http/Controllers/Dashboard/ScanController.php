@@ -24,11 +24,15 @@ class ScanController extends Controller
     public function stamp(Request $request, string $token)
     {
         $customer = $this->find($request, $token);
-        if ($customer->rewardReady()) {
+        $shop = $customer->shop;
+        if (! $shop->isPoints() && $customer->rewardReady()) {
             return back()->with('error', 'Carte pleine : remettez le cadeau.');
         }
         if ($customer->nextStampAt() && ! $request->boolean('force')) {
-            return back()->with('error', 'Un tampon a déjà été ajouté à '.$customer->last_stamp_at->format('H:i').'. Cochez « Ajouter quand même » si c\'est une nouvelle visite.');
+            return back()->with('error', 'Un passage a déjà été enregistré à '.$customer->last_stamp_at->format('H:i').'. Cochez « Ajouter quand même » si c\'est une nouvelle visite.');
+        }
+        if ($shop->isPoints()) {
+            return back()->with(...PurchaseInput::apply($request, $customer, 'scan'));
         }
         $customer->addStamp('scan');
 

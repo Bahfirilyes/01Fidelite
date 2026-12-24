@@ -22,11 +22,11 @@ class CustomerController extends Controller
 
         $scopes = [
             'all' => fn ($q) => $q,
-            'ready' => fn ($q) => $q->where('stamps', '>=', $shop->stamps_required),
+            'ready' => fn ($q) => $q->where($shop->balanceColumn(), '>=', $shop->goal()),
             // à relancer : cadeau prêt, à un tampon du cadeau, ou absent ; pas déjà relancé cette semaine
             'relaunch' => fn ($q) => $q->whereNotNull('phone')
                 ->where(fn ($w) => $w->where('last_relaunch_at', '<', now()->subDays(7))->orWhereNull('last_relaunch_at'))
-                ->where(fn ($w) => $w->where('stamps', '>=', $shop->stamps_required - 1)
+                ->where(fn ($w) => $w->where($shop->balanceColumn(), '>=', $shop->goal() - $shop->almostLeft())
                     ->orWhere(fn ($a) => $a->whereNotNull('last_stamp_at')->where('last_stamp_at', '<', $absent))
                     ->orWhere(fn ($a) => $a->whereNull('last_stamp_at')->where('created_at', '<', $absent))),
         ];
@@ -50,6 +50,9 @@ class CustomerController extends Controller
     public function stamp(Request $request, Customer $customer)
     {
         $customer = $this->own($request, $customer);
+        if ($customer->shop->isPoints()) {
+            return back()->with(...PurchaseInput::apply($request, $customer, 'manual'));
+        }
         if ($customer->rewardReady()) {
             return back()->with('error', "La carte de {$customer->name} est pleine : remettez d'abord le cadeau.");
         }
@@ -77,8 +80,10 @@ class CustomerController extends Controller
         $reward = $shop->tr('reward', $customer->locale ?: $shop->activeDefaultLocale());
         $text = match ($customer->relaunchReason()) {
             'ready' => "Bonjour {$customer->name}, votre carte de fidélité {$shop->name} est pleine : votre cadeau ({$reward}) vous attend ! À bientôt.",
-            'one_left' => "Bonjour {$customer->name}, plus qu'un tampon sur votre carte {$shop->name} avant votre cadeau ({$reward}). À très vite !",
-            default => "Bonjour {$customer->name}, ça fait longtemps ! Votre carte de fidélité {$shop->name} vous attend ({$customer->stamps}/{$shop->stamps_required} tampons). À bientôt !",
+            'one_left' => $shop->isPoints()
+                ? "Bonjour {$customer->name}, plus que ".number_format($customer->amountLeft(), 0, ',', ' ')." DA d'achats chez {$shop->name} avant votre cadeau ({$reward}). À très vite !"
+                : "Bonjour {$customer->name}, plus qu'un tampon sur votre carte {$shop->name} avant votre cadeau ({$reward}). À très vite !",
+            default => "Bonjour {$customer->name}, ça fait longtemps ! Votre carte de fidélité {$shop->name} vous attend ({$customer->balance()}/{$shop->goal()} ".($shop->isPoints() ? 'points' : 'tampons')."). À bientôt !",
         };
         $text .= "\n".$customer->cardUrl();
         $customer->forceFill(['last_relaunch_at' => now()])->saveQuietly();

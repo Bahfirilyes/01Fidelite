@@ -20,7 +20,9 @@ class CardImage
         $bg = imagecolorallocate($img, (int) ($r * 0.82), (int) ($g * 0.82), (int) ($b * 0.82));
         imagefill($img, 0, 0, $bg);
 
-        $total = max(1, $shop->stamps_required);
+        // carte à points : 10 pastilles remplies au prorata du solde
+        $total = $shop->isPoints() ? 10 : max(1, $shop->stamps_required);
+        $done = $shop->isPoints() ? (int) floor(min(1, $customer->balance() / $shop->goal()) * 10) : $customer->stamps;
         $rows = $total > 6 ? 2 : 1;
         $perRow = (int) ceil($total / $rows);
         $cell = min($width / ($perRow + 0.6), $height / ($rows + 0.5));
@@ -36,7 +38,7 @@ class CardImage
         for ($i = 0; $i < $total; $i++) {
             $cx = (int) ($startX + ($i % $perRow) * $cell);
             $cy = (int) ($startY + intdiv($i, $perRow) * $cell);
-            if ($i < $customer->stamps) {
+            if ($i < $done) {
                 imagefilledellipse($img, $cx, $cy, $radius * 2, $radius * 2, $white);
                 imagefilledellipse($img, $cx, $cy, (int) ($radius * 1.6), (int) ($radius * 1.6), $fill);
                 // coche

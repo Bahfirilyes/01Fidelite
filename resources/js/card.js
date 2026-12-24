@@ -4,7 +4,7 @@ document.addEventListener('click', (e) => {
     if (open) {
         const dlg = document.querySelector(open.dataset.open);
         dlg.showModal();
-        dlg.querySelector('.code')?.focus();
+        (dlg.querySelector('[data-first]') || dlg.querySelector('.code'))?.focus();
         return;
     }
     if (e.target.closest('[data-close]')) {
@@ -25,6 +25,11 @@ document.addEventListener('input', (e) => {
     if (!input.matches('[data-autosubmit]')) return;
     input.value = input.value.replace(/\D/g, '').slice(0, 4);
     if (input.value.length === 4 && !input.form.dataset.sent) {
+        // carte à points : le montant doit être saisi avant l'envoi
+        if (!input.form.checkValidity()) {
+            input.form.reportValidity();
+            return;
+        }
         input.form.dataset.sent = '1';
         input.form.requestSubmit();
     }

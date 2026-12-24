@@ -9,7 +9,7 @@ class StampEvent extends Model
 {
     public const UPDATED_AT = null;
 
-    protected $fillable = ['shop_id', 'type', 'method'];
+    protected $fillable = ['shop_id', 'type', 'method', 'amount', 'points'];
 
     protected function casts(): array
     {

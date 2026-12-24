@@ -21,6 +21,8 @@ class Customer extends Model
     {
         return [
             'stamps' => 'integer',
+            'points' => 'integer',
+            'total_spent' => 'integer',
             'total_stamps' => 'integer',
             'rewards_redeemed' => 'integer',
             'last_stamp_at' => 'datetime',
@@ -89,14 +91,35 @@ class Customer extends Model
         $query->where(fn ($q) => $q->whereHas('pushSubscriptions')->orWhereNotNull('wallet_google_at')->orWhereNotNull('wallet_apple_at'));
     }
 
-    public function rewardReady(): bool
+    /** Solde actuel : tampons, ou points pour une carte à points. */
+    public function balance(): int
     {
-        return $this->stamps >= $this->shop->stamps_required;
+        return $this->shop->isPoints() ? (int) $this->points : (int) $this->stamps;
     }
 
+    public function rewardReady(): bool
+    {
+        return $this->balance() >= $this->shop->goal();
+    }
+
+    /** Tampons (ou points) restant avant le cadeau. */
     public function stampsLeft(): int
     {
-        return max(0, $this->shop->stamps_required - $this->stamps);
+        return max(0, $this->shop->goal() - $this->balance());
+    }
+
+    /** Carte à points : montant d'achat restant avant le cadeau. */
+    public function amountLeft(): int
+    {
+        return $this->shop->amountFor($this->stampsLeft());
+    }
+
+    /** Proche du cadeau (plus qu'un tampon, ou moins de 10 % des points). */
+    public function almostThere(): bool
+    {
+        $left = $this->stampsLeft();
+
+        return $left > 0 && $left <= $this->shop->almostLeft();
     }
 
     /** Heure à partir de laquelle un nouveau tampon est possible (null = maintenant). */
@@ -127,6 +150,50 @@ class Customer extends Model
         }
     }
 
+    /**
+     * Carte à points : enregistre un achat. Points par tranche entière de DA ;
+     * le solde peut dépasser le seuil (le surplus reste après la remise du cadeau). Renvoie les points gagnés.
+     */
+    public function addPurchase(int $amount, string $method): int
+    {
+        $points = $this->shop->pointsFor($amount);
+        DB::transaction(function () use ($amount, $points, $method) {
+            $this->points += $points;
+            $this->total_spent += $amount;
+            $this->total_stamps++;
+            $this->last_stamp_at = now();
+            $this->save();
+            $this->events()->create(['shop_id' => $this->shop_id, 'type' => 'stamp', 'method' => $method, 'amount' => $amount, 'points' => $points]);
+        });
+        Wallet::customerChanged($this);
+
+        if (in_array($method, self::VISIT_METHODS, true)) {
+            $this->rewardReferrer();
+        }
+
+        return $points;
+    }
+
+    /** Cadeau de bienvenue ou de parrainage : un tampon, ou les points bonus d'une carte à points. */
+    public function addBonus(string $method): void
+    {
+        if (! $this->shop->isPoints()) {
+            $this->addStamp($method);
+
+            return;
+        }
+        $points = max(0, (int) $this->shop->bonus_points);
+        if (! $points) {
+            return;
+        }
+        DB::transaction(function () use ($points, $method) {
+            $this->points += $points;
+            $this->save();
+            $this->events()->create(['shop_id' => $this->shop_id, 'type' => 'stamp', 'method' => $method, 'points' => $points]);
+        });
+        Wallet::customerChanged($this);
+    }
+
     /** Tampons donnés lors d'une vraie visite au commerce (pas le tampon de bienvenue ni celui du parrainage). */
     public const VISIT_METHODS = ['code', 'scan', 'manual'];
 
@@ -146,23 +213,29 @@ class Customer extends Model
             return;
         }
         $referrer->setRelation('shop', $this->shop);
-        $referrer->addStamp('referral');
+        $referrer->addBonus('referral');
 
         if ($this->shop->canPush()) {
             $locale = in_array($referrer->locale, $this->shop->activeLocales(), true) ? $referrer->locale : $this->shop->activeDefaultLocale();
             try {
-                Push::send($referrer, $this->shop->name, __('card.referral_push', ['name' => $this->name], $locale));
+                Push::send($referrer, $this->shop->name, $this->shop->isPoints()
+                    ? __('card.referral_push_points', ['name' => $this->name, 'p' => $this->shop->bonus_points], $locale)
+                    : __('card.referral_push', ['name' => $this->name], $locale));
             } catch (\Throwable $e) {
                 report($e);
             }
         }
     }
 
-    /** Remet le cadeau : la carte repart à zéro. */
+    /** Remet le cadeau : la carte repart à zéro (carte à points : le surplus est conservé). */
     public function redeem(string $method): void
     {
         DB::transaction(function () use ($method) {
-            $this->stamps = 0;
+            if ($this->shop->isPoints()) {
+                $this->points = max(0, $this->points - $this->shop->goal());
+            } else {
+                $this->stamps = 0;
+            }
             $this->rewards_redeemed++;
             $this->save();
             $this->events()->create(['shop_id' => $this->shop_id, 'type' => 'reward', 'method' => $method]);
@@ -197,7 +270,7 @@ class Customer extends Model
         if ($this->rewardReady()) {
             return $ref->lt(now()->subDays($cfg['ready_after_days'] ?? 3)) ? 'ready' : null;
         }
-        if ($this->stampsLeft() === 1 && $ref->lt(now()->subDays($cfg['one_left_after_days'] ?? 2))) {
+        if ($this->almostThere() && $ref->lt(now()->subDays($cfg['one_left_after_days'] ?? 2))) {
             return 'one_left';
         }
 
@@ -208,8 +281,9 @@ class Customer extends Model
     /** Variables utilisables dans les textes des rappels, avec leur explication pour le commerçant. */
     public const PUSH_TOKENS = [
         '{prénom}' => 'Le prénom du client, tel qu\'il l\'a donné en créant sa carte.',
-        '{tampons}' => 'Le nombre de tampons que le client a déjà sur sa carte.',
-        '{total}' => 'Le nombre de tampons nécessaires pour le cadeau (réglé dans Ma carte de fidélité).',
+        '{tampons}' => 'Le nombre de tampons (ou de points, pour une carte à points) que le client a déjà.',
+        '{total}' => 'Le nombre de tampons (ou de points) nécessaires pour le cadeau (réglé dans Ma carte de fidélité).',
+        '{reste_da}' => 'Carte à points : le montant d\'achat (en DA) qu\'il reste avant le cadeau.',
         '{cadeau}' => 'Le cadeau offert, dans la langue du client (réglé dans Ma carte de fidélité).',
         '{commerce}' => 'Le nom de votre commerce.',
     ];
@@ -222,22 +296,26 @@ class Customer extends Model
     {
         $shop = $this->shop;
         $locale = in_array($this->locale, $shop->activeLocales(), true) ? $this->locale : $shop->activeDefaultLocale();
-        $text = trim((string) ($shop->push_texts[$kind][$locale] ?? '')) ?: self::defaultAutoText($kind, $locale);
+        $text = trim((string) ($shop->push_texts[$kind][$locale] ?? '')) ?: self::defaultAutoText($kind, $locale, $shop->isPoints());
 
         return trim(strtr($text, [
             '{prénom}' => $this->name,
             '{prenom}' => $this->name,
-            '{tampons}' => (string) $this->stamps,
-            '{total}' => (string) $shop->stamps_required,
+            '{tampons}' => (string) $this->balance(),
+            '{points}' => (string) $this->balance(),
+            '{total}' => (string) $shop->goal(),
+            '{reste_da}' => number_format($this->amountLeft(), 0, ',', ' '),
             '{cadeau}' => $shop->tr('reward', $locale, $shop->activeDefaultLocale()),
             '{commerce}' => $shop->name,
         ]));
     }
 
     /** Texte par défaut d'un rappel, avec les variables {…} (sert aussi d'exemple dans le formulaire). */
-    public static function defaultAutoText(string $kind, string $locale): string
+    public static function defaultAutoText(string $kind, string $locale, bool $points = false): string
     {
-        return strtr(__('card.auto_'.$kind, [], $locale), [':name' => '{prénom}', ':n' => '{tampons}', ':total' => '{total}', ':reward' => '{cadeau}']);
+        $key = $points ? 'card.auto_'.$kind.'_points' : 'card.auto_'.$kind;
+
+        return strtr(__($key, [], $locale), [':name' => '{prénom}', ':n' => '{tampons}', ':total' => '{total}', ':reward' => '{cadeau}', ':da' => '{reste_da}']);
     }
 
     /** Client à relancer : absent depuis longtemps, ou à un tampon du cadeau. */
@@ -246,7 +324,7 @@ class Customer extends Model
         if ($this->rewardReady()) {
             return 'ready';
         }
-        if ($this->stampsLeft() === 1) {
+        if ($this->almostThere()) {
             return 'one_left';
         }
         $ref = $this->last_stamp_at ?? $this->created_at;

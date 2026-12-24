@@ -28,6 +28,16 @@ Essai : formule Pro pendant `trial_days`. **À l'échéance, le commerce repasse
 - Nombre de tampons pour le cadeau : 3 à 20 (*Ma carte de fidélité*), le dernier est le cadeau.
 - Image des tampons obtenus : 13 choix (`config/fidelite.php` → `stamp_icons`), dont le logo du commerce. À l'inscription, l'image est choisie selon l'activité (café → tasse, coiffeur → ciseaux…).
 
+## Carte à points (montant dépensé)
+Au choix du commerçant dans *Ma carte de fidélité* (`shops.program` = `stamps` | `points`), pour une pharmacie, une supérette, une parfumerie…
+- Réglages : tranche en DA (`point_step`), points par tranche (`point_value`), points pour le cadeau (`points_required`), points offerts en bienvenue et parrainage (`bonus_points`).
+  Exemple « 500 DA offerts tous les 20 000 DA » : 100 DA = 1 point, 200 points, cadeau « Bon d'achat de 500 DA ».
+- À la caisse, le commerçant saisit le **montant de l'achat** : puis son code sur le téléphone du client, ou après le scan de la carte, ou dans *Clients* (« + Achat »).
+  Seules les tranches entières comptent (`Shop::pointsFor`) ; montant et points sont gardés dans `stamp_events` (`amount`, `points`), le total dans `customers.total_spent`.
+- Le solde (`customers.points`) peut dépasser le seuil : à la remise du cadeau, le seuil est retiré et le **surplus est conservé**. On peut enregistrer un achat même quand le cadeau est prêt.
+- Rappel « presque » quand il reste moins de 10 % des points ; variable `{reste_da}` dans les textes des rappels. Parrainage : le parrain gagne `bonus_points` au premier achat de l'ami.
+- Les soldes tampons et points sont séparés : changer de type ne mélange rien.
+
 ## Parrainage
 - Sur sa carte, le client a un lien d'invitation (`/c/{commerce}?ref={code}`) à envoyer sur WhatsApp ou à partager.
 - L'ami qui crée sa carte avec ce lien est rattaché au client (`customers.referred_by`).

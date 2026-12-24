@@ -8,14 +8,55 @@
         @csrf @method('put')
         <section class="card grid gap-5 p-6">
             <h2 class="font-extrabold text-navy">Le cadeau</h2>
-            <div>
+            @php $prog = old('program', $shop->program ?: 'stamps'); @endphp
+            <div class="grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label="Type de carte">
+                @foreach ([
+                    'stamps' => ['Carte à tampons', 'Un tampon par visite. Idéal pour un café, un coiffeur, une pizzeria.'],
+                    'points' => ['Points selon le montant', 'Vous saisissez le montant de l\'achat : le client cumule des points. Idéal pour une pharmacie, une supérette, une parfumerie.'],
+                ] as $k => [$t, $d])
+                    <label class="flex cursor-pointer items-start gap-3 rounded-xl border-2 border-line p-4 has-[:checked]:border-brand has-[:checked]:bg-[#f0f8fe]">
+                        <input type="radio" name="program" value="{{ $k }}" class="mt-1 accent-brand" data-program @checked($prog === $k)>
+                        <span><b class="text-navy">{{ $t }}</b><span class="block text-sm text-muted">{{ $d }}</span></span>
+                    </label>
+                @endforeach
+            </div>
+            @error('program')<p class="error">{{ $message }}</p>@enderror
+
+            <div class="grid gap-4 rounded-xl bg-soft p-4" data-program-box="points" @if ($prog !== 'points') hidden @endif>
+                <div class="grid gap-4 sm:grid-cols-3">
+                    <div>
+                        <label class="label" for="point_step">Tranche d'achat (DA)</label>
+                        <input class="input" id="point_step" name="point_step" type="number" min="1" inputmode="numeric" value="{{ old('point_step', $shop->point_step) }}" data-pt>
+                        @error('point_step')<p class="error">{{ $message }}</p>@enderror
+                    </div>
+                    <div>
+                        <label class="label" for="point_value">Points par tranche</label>
+                        <input class="input" id="point_value" name="point_value" type="number" min="1" inputmode="numeric" value="{{ old('point_value', $shop->point_value) }}" data-pt>
+                        @error('point_value')<p class="error">{{ $message }}</p>@enderror
+                    </div>
+                    <div>
+                        <label class="label" for="points_required">Points pour le cadeau</label>
+                        <input class="input" id="points_required" name="points_required" type="number" min="1" inputmode="numeric" value="{{ old('points_required', $shop->points_required) }}" data-pt>
+                        @error('points_required')<p class="error">{{ $message }}</p>@enderror
+                    </div>
+                </div>
+                <p class="rounded-lg bg-white p-3 text-sm font-semibold text-navy" data-pt-example></p>
+                <p class="hint">Exemple pour « 500 DA offerts tous les 20 000 DA d'achats » : tranche 100 DA, 1 point par tranche, 200 points, cadeau « Bon d'achat de 500 DA ». Les centimes d'une tranche incomplète ne comptent pas ; le surplus au-delà du seuil est gardé pour la carte suivante.</p>
+                <div>
+                    <label class="label" for="bonus_points">Points offerts (bienvenue et parrainage)</label>
+                    <input class="input w-40" id="bonus_points" name="bonus_points" type="number" min="0" inputmode="numeric" value="{{ old('bonus_points', $shop->bonus_points) }}">
+                    <p class="hint">Donnés à la création de la carte si « Cadeau de bienvenue » est coché, et au parrain quand un ami invité fait son premier achat.</p>
+                </div>
+            </div>
+
+            <div data-program-box="stamps" @if ($prog === 'points') hidden @endif>
                 <label class="label" for="stamps_required">Nombre de tampons pour le cadeau</label>
                 <select class="input w-40" id="stamps_required" name="stamps_required">
                     @for ($n = 3; $n <= 20; $n++)<option value="{{ $n }}" @selected(old('stamps_required', $shop->stamps_required) == $n)>{{ $n }} tampons</option>@endfor
                 </select>
                 <p class="hint">Conseil : 8 à 10 pour un café, 5 à 6 pour un coiffeur. Le dernier tampon est le cadeau.</p>
             </div>
-            <div>
+            <div data-program-box="stamps" @if ($prog === 'points') hidden @endif>
                 <span class="label">Image dans les tampons</span>
                 <div class="grid grid-cols-4 gap-2 sm:grid-cols-7" role="radiogroup" aria-label="Image dans les tampons">
                     @foreach (config('fidelite.stamp_icons') as $key => $ic)
@@ -36,7 +77,7 @@
                 @if (! $shop->logoUrl())<p class="hint">« Votre logo » est disponible après l'ajout de votre logo dans <a class="font-semibold text-brand underline" href="{{ route('settings.edit') }}">Paramètres</a>.</p>@endif
                 @error('stamp_icon')<p class="error">{{ $message }}</p>@enderror
             </div>
-            <div>
+            <div data-program-box="stamps" @if ($prog === 'points') hidden @endif>
                 <span class="label">Aperçu</span>
                 <div class="max-w-sm rounded-2xl p-4 text-white" style="--shop: {{ $shop->color }}; background: linear-gradient(150deg, {{ $shop->color }}, color-mix(in srgb, {{ $shop->color }} 60%, #000))">
                     <div class="grid gap-2" data-stamp-preview style="grid-template-columns: repeat(5, minmax(0, 1fr))"></div>
@@ -47,17 +88,18 @@
                     <template id="stamp-{{ $key }}">@if ($key === 'logo' && $shop->logoUrl())<img src="{{ $shop->logoUrl() }}" alt="" class="size-[74%] rounded-full object-contain">@else<svg viewBox="0 0 24 24" class="size-[55%] fill-none stroke-current" stroke-width="{{ $key === 'check' ? 2.6 : 2 }}" stroke-linecap="round" stroke-linejoin="round"><path d="{{ $ic['path'] ?? config('fidelite.stamp_icons.check.path') }}"/></svg>@endif</template>
                 @endforeach
             </div>
-            @include('partials.tr-fields', ['field' => 'reward', 'label' => 'Cadeau offert (ex. : un café offert, -50 % sur la coupe)', 'values' => $shop->reward ?? [], 'required' => true, 'max' => 80])
+            @include('partials.tr-fields', ['field' => 'reward', 'label' => 'Cadeau offert (ex. : un café offert, -50 % sur la coupe, bon d\'achat de 500 DA)', 'values' => $shop->reward ?? [], 'required' => true, 'max' => 80])
             <label class="flex items-start gap-2"><input type="hidden" name="welcome_stamp" value="0"><input type="checkbox" name="welcome_stamp" value="1" class="check mt-0.5" @checked(old('welcome_stamp', $shop->welcome_stamp))>
-                <span><b class="text-navy">Premier tampon offert</b><span class="block text-sm text-muted">Le client reçoit un tampon dès la création de sa carte : il a envie de revenir.</span></span></label>
+                <span><b class="text-navy">Cadeau de bienvenue</b><span class="block text-sm text-muted">Carte à tampons : le premier tampon est offert. Carte à points : les points offerts ci-dessus. Le client a envie de revenir.</span></span></label>
             @if ($shop->allows('referral'))
                 <label class="flex items-start gap-2"><input type="hidden" name="referral" value="0"><input type="checkbox" name="referral" value="1" class="check mt-0.5" @checked(old('referral', $shop->referral))>
-                    <span><b class="text-navy">Parrainage</b><span class="block text-sm text-muted">Chaque client peut inviter ses amis depuis sa carte. Quand un ami invité vient pour la première fois et reçoit son premier tampon, le client qui l'a invité gagne un tampon.</span></span></label>
+                    <span><b class="text-navy">Parrainage</b><span class="block text-sm text-muted">Chaque client peut inviter ses amis depuis sa carte. Quand un ami invité vient pour la première fois (premier tampon ou premier achat), le client qui l'a invité gagne un tampon, ou les points offerts pour une carte à points.</span></span></label>
             @endif
         </section>
 
         <section class="card grid gap-5 p-6">
             <h2 class="font-extrabold text-navy">Comment tamponner</h2>
+            <p class="-mt-3 text-sm text-muted" data-program-box="points" @if ($prog !== 'points') hidden @endif>Carte à points : avec le code, vous tapez le montant puis votre code sur le téléphone du client ; avec le scan, vous saisissez le montant sur votre téléphone.</p>
             <div class="grid gap-3">
                 @foreach ([
                     'both' => ['Code ou scan', 'Le client choisit : vous saisissez votre code sur son téléphone, ou vous scannez sa carte.'],
@@ -71,7 +113,7 @@
                 @endforeach
             </div>
             <div>
-                <label class="label" for="cooldown_minutes">Délai entre deux tampons d'un même client</label>
+                <label class="label" for="cooldown_minutes">Délai entre deux passages d'un même client</label>
                 <select class="input w-60" id="cooldown_minutes" name="cooldown_minutes">
                     @foreach ([0 => 'Aucun', 30 => '30 minutes', 60 => '1 heure', 180 => '3 heures', 360 => '6 heures', 720 => '12 heures', 1440 => '24 heures'] as $m => $l)
                         <option value="{{ $m }}" @selected(old('cooldown_minutes', $shop->cooldown_minutes) == $m)>{{ $l }}</option>

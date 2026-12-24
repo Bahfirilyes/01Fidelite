@@ -21,7 +21,7 @@ class HomeController extends Controller
             'rewards_30' => (clone $events)->where('type', 'reward')->where('created_at', '>=', $since)->count(),
             'active_30' => $shop->customers()->where('last_stamp_at', '>=', $since)->count(),
             'referrals_30' => $shop->customers()->whereNotNull('referred_by')->where('referral_rewarded_at', '>=', $since)->count(),
-            'ready' => $shop->customers()->where('stamps', '>=', $shop->stamps_required)->count(),
+            'ready' => $shop->customers()->where($shop->balanceColumn(), '>=', $shop->goal())->count(),
         ];
 
         // tampons par jour sur 14 jours

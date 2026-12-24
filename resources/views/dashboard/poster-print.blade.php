@@ -39,9 +39,15 @@
 <div class="sheet">
     @if ($shop->logoIsWide())<img class="logo-wide" src="{{ $shop->logoUrl() }}" alt="">@elseif ($shop->logoUrl())<img class="logo" src="{{ $shop->logoUrl() }}" alt="">@else<span class="logo logo-txt">{{ mb_substr($shop->name, 0, 1) }}</span>@endif
     <h1>{{ $shop->name }}</h1>
-    <p class="big">{{ $shop->stamps_required }} tampons = {{ $shop->tr('reward', 'fr', $loc) }}</p>
-    <p class="big ar">{{ $shop->stamps_required }} طوابع = {{ $shop->tr('reward', 'ar', $loc) }}</p>
-    <div class="dots">@for ($i = 1; $i <= $shop->stamps_required; $i++)<i class="{{ $i <= 3 ? 'on' : '' }}"></i>@endfor</div>
+    @if ($shop->isPoints())
+        @php($da = number_format($shop->goalAmount(), 0, ',', ' '))
+        <p class="big">{{ $da }} DA d'achats = {{ $shop->tr('reward', 'fr', $loc) }}</p>
+        <p class="big ar">{{ $da }} دج من المشتريات = {{ $shop->tr('reward', 'ar', $loc) }}</p>
+    @else
+        <p class="big">{{ $shop->stamps_required }} tampons = {{ $shop->tr('reward', 'fr', $loc) }}</p>
+        <p class="big ar">{{ $shop->stamps_required }} طوابع = {{ $shop->tr('reward', 'ar', $loc) }}</p>
+        <div class="dots">@for ($i = 1; $i <= $shop->stamps_required; $i++)<i class="{{ $i <= 3 ? 'on' : '' }}"></i>@endfor</div>
+    @endif
     <div class="qr">{!! \App\Services\QrCode::svg($shop->publicUrl(), 400, 0) !!}</div>
     <p class="scan">Scannez pour votre carte de fidélité</p>
     <p class="scan ar">امسح للحصول على بطاقة الوفاء</p>

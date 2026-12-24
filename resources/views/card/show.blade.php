@@ -6,12 +6,29 @@
 @endpush
 @section('content')
     @php
-        $required = $shop->stamps_required;
+        $points = $shop->isPoints();
+        $required = $shop->goal();
         $ready = $customer->rewardReady();
         $reward = $shop->tr('reward', app()->getLocale(), $shop->activeDefaultLocale());
         $icon = $shop->stampIcon();
     @endphp
 
+    @if ($points)
+    <section class="loyalty points {{ $ready ? 'is-ready' : '' }} {{ session('celebrate') ? 'celebrate-'.session('celebrate') : '' }}">
+        <div class="loyalty-head">
+            <span>{{ __('card.hello', ['name' => $customer->name]) }}</span>
+            <b dir="ltr">{{ __('card.points_count', ['n' => number_format($customer->points, 0, ',', ' '), 'total' => number_format($required, 0, ',', ' ')]) }}</b>
+        </div>
+        <div class="points-bar" role="progressbar" aria-valuemin="0" aria-valuemax="{{ $required }}" aria-valuenow="{{ min($customer->points, $required) }}">
+            <i style="width: {{ min(100, round($customer->points / $required * 100, 1)) }}%"></i>
+        </div>
+        <p class="points-rule">{{ __('card.points_rule', ['step' => number_format($shop->point_step, 0, ',', ' '), 'p' => $shop->point_value]) }}</p>
+        <div class="reward">
+            <small>{{ __('card.reward_at', ['total' => number_format($required, 0, ',', ' ')]) }}</small>
+            <b>{{ $reward }}</b>
+        </div>
+    </section>
+    @else
     <section class="loyalty {{ $ready ? 'is-ready' : '' }} {{ session('celebrate') ? 'celebrate-'.session('celebrate') : '' }}">
         <div class="loyalty-head">
             <span>{{ __('card.hello', ['name' => $customer->name]) }}</span>
@@ -36,6 +53,7 @@
             <b>{{ $reward }}</b>
         </div>
     </section>
+    @endif
 
     @if ($ready)
         <div class="ready">
@@ -43,10 +61,59 @@
             <span>{{ __('card.reward_ready_text') }}</span>
         </div>
     @else
-        <p class="center left">{{ trans_choice('card.stamps_left', $customer->stampsLeft(), ['n' => $customer->stampsLeft()]) }}</p>
+        <p class="center left">{{ $points ? __('card.amount_left', ['da' => number_format($customer->amountLeft(), 0, ',', ' ')]) : trans_choice('card.stamps_left', $customer->stampsLeft(), ['n' => $customer->stampsLeft()]) }}</p>
     @endif
 
-    @if ($shop->acceptsCode())
+    @if ($shop->acceptsCode() && $points)
+        {{-- Carte à points : le commerçant tape le montant de l'achat puis son code --}}
+        @if ($nextAt)
+            <p class="flash info">{{ __('card.next_purchase', ['time' => $nextAt->format('H:i')]) }}</p>
+        @else
+            <button type="button" class="btn big" data-open="#code-dialog" @disabled($lockedFor > 0)>{{ __('card.purchase_btn') }}</button>
+        @endif
+        @if ($ready)
+            <button type="button" class="btn big gold" data-open="#redeem-dialog" @disabled($lockedFor > 0)>{{ __('card.get_reward') }}</button>
+        @endif
+        <p class="hint center">{{ __('card.purchase_hint') }}</p>
+
+        <dialog id="code-dialog" class="dialog">
+            <form method="post" action="{{ route('card.stamp', [$shop->slug, $customer->token]) }}">
+                @csrf
+                <label for="amount">{{ __('card.amount_label') }}</label>
+                <input id="amount" name="amount" class="amount" type="number" min="1" max="10000000" step="1" inputmode="numeric" autocomplete="off" required dir="ltr" data-first>
+                <label for="code">{{ __('card.code_label') }}</label>
+                <input id="code" name="code" class="code" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" required dir="ltr" data-autosubmit>
+                <div class="pad" dir="ltr">
+                    @foreach ([1, 2, 3, 4, 5, 6, 7, 8, 9, '', 0, '⌫'] as $k)
+                        @if ($k === '')<span></span>@else<button type="button" data-key="{{ $k }}">{{ $k }}</button>@endif
+                    @endforeach
+                </div>
+                <div class="row">
+                    <button type="button" class="btn ghost" data-close>{{ __('card.cancel') }}</button>
+                    <button class="btn">{{ __('card.validate') }}</button>
+                </div>
+            </form>
+        </dialog>
+        @if ($ready)
+            <dialog id="redeem-dialog" class="dialog">
+                <form method="post" action="{{ route('card.redeem', [$shop->slug, $customer->token]) }}">
+                    @csrf
+                    <p class="dialog-title">{{ __('card.get_reward') }} : {{ $reward }}</p>
+                <label for="code-r">{{ __('card.code_label') }}</label>
+                <input id="code-r" name="code" class="code" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" required dir="ltr" data-autosubmit>
+                <div class="pad" dir="ltr">
+                    @foreach ([1, 2, 3, 4, 5, 6, 7, 8, 9, '', 0, '⌫'] as $k)
+                        @if ($k === '')<span></span>@else<button type="button" data-key="{{ $k }}">{{ $k }}</button>@endif
+                    @endforeach
+                </div>
+                <div class="row">
+                    <button type="button" class="btn ghost" data-close>{{ __('card.cancel') }}</button>
+                    <button class="btn">{{ __('card.validate') }}</button>
+                </div>
+                </form>
+            </dialog>
+        @endif
+    @elseif ($shop->acceptsCode())
         @if (! $ready && $nextAt)
             <p class="flash info">{{ __('card.next_stamp', ['time' => $nextAt->format('H:i')]) }}</p>
         @else
@@ -74,10 +141,10 @@
 
     @if ($shop->acceptsScan())
         <section class="scan">
-            <h2>{{ $shop->acceptsCode() ? __('card.scan_title') : ($ready ? __('card.get_reward') : __('card.stamp_btn')) }}</h2>
+            <h2>{{ $shop->acceptsCode() ? __('card.scan_title') : ($ready ? __('card.get_reward') : ($points ? __('card.purchase_btn') : __('card.stamp_btn'))) }}</h2>
             <div class="qr">{!! \App\Services\QrCode::svg($customer->scanUrl(), 220, 1) !!}</div>
             <p class="hint">{{ __('card.scan_hint') }}</p>
-            @if (! $shop->acceptsCode() && ! $ready && $nextAt)<p class="hint">{{ __('card.next_stamp', ['time' => $nextAt->format('H:i')]) }}</p>@endif
+            @if (! $shop->acceptsCode() && ($points || ! $ready) && $nextAt)<p class="hint">{{ __('card.next_stamp', ['time' => $nextAt->format('H:i')]) }}</p>@endif
         </section>
     @endif
 
@@ -105,7 +172,7 @@
         <section class="referral" data-referral data-text="{{ $refText }}" data-url="{{ $refUrl }}" data-title="{{ $shop->name }}">
             <div class="referral-head">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM19 8v6M22 11h-6"/></svg>
-                <div><b>{{ __('card.referral_title') }}</b><p>{{ __('card.referral_text') }}</p></div>
+                <div><b>{{ $points ? __('card.referral_title_points', ['p' => $shop->bonus_points]) : __('card.referral_title') }}</b><p>{{ $points ? __('card.referral_text_points', ['p' => $shop->bonus_points]) : __('card.referral_text') }}</p></div>
             </div>
             <div class="referral-btns">
                 <a class="btn wa" href="https://wa.me/?text={{ rawurlencode($refText) }}" target="_blank" rel="noopener">{{ __('card.referral_whatsapp') }}</a>

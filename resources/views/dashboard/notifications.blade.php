@@ -91,8 +91,9 @@
                 @php
                     $tokenExamples = [
                         '{prénom}' => 'Amel',
-                        '{tampons}' => (string) max(1, $shop->stamps_required - 4),
-                        '{total}' => (string) $shop->stamps_required,
+                        '{tampons}' => (string) ($shop->isPoints() ? (int) floor($shop->goal() * 0.4) : max(1, $shop->stamps_required - 4)),
+                        '{total}' => (string) $shop->goal(),
+                        '{reste_da}' => number_format($shop->isPoints() ? (int) ceil($shop->goalAmount() * 0.6) : 0, 0, ',', ' '),
                         '{cadeau}' => $shop->tr('reward', $shop->activeDefaultLocale(), $shop->activeDefaultLocale()),
                         '{commerce}' => $shop->name,
                     ];
@@ -116,7 +117,7 @@
                     <legend class="px-1"><b class="text-navy">{{ $title }}</b> <span class="text-xs text-muted">· {{ $when }}</span></legend>
                     @foreach ($shop->activeLocales() as $l)
                         @php
-                            $default = \App\Models\Customer::defaultAutoText($kind, $l);
+                            $default = \App\Models\Customer::defaultAutoText($kind, $l, $shop->isPoints());
                             $id = "text-$kind-$l";
                         @endphp
                         <div class="flex items-start gap-2">

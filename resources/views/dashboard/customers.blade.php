@@ -46,10 +46,10 @@
                         @endif
                     </div>
                     <div class="flex items-center gap-3">
-                        <div class="h-2 flex-1 rounded bg-soft"><div class="h-2 rounded {{ $ready ? 'bg-amber-500' : 'bg-brand' }}" style="width: {{ round($c->stamps / $shop->stamps_required * 100) }}%"></div></div>
-                        <b class="text-sm text-navy">{{ $c->stamps }}/{{ $shop->stamps_required }}</b>
+                        <div class="h-2 flex-1 rounded bg-soft"><div class="h-2 rounded {{ $ready ? 'bg-amber-500' : 'bg-brand' }}" style="width: {{ min(100, round($c->balance() / $shop->goal() * 100)) }}%"></div></div>
+                        <b class="text-sm text-navy">{{ $c->balance() }}/{{ $shop->goal() }}{{ $shop->isPoints() ? ' pts' : '' }}</b>
                     </div>
-                    <p class="text-xs text-muted">Dernier tampon : {{ $c->last_stamp_at ? $c->last_stamp_at->format('d/m/Y H:i') : '—' }} · Cadeaux reçus : {{ $c->rewards_redeemed }}</p>
+                    <p class="text-xs text-muted">{{ $shop->isPoints() ? 'Dernier achat' : 'Dernier tampon' }} : {{ $c->last_stamp_at ? $c->last_stamp_at->format('d/m/Y H:i') : '—' }} · Cadeaux reçus : {{ $c->rewards_redeemed }}{{ $shop->isPoints() ? ' · Achats : '.number_format($c->total_spent, 0, ',', ' ').' DA' : '' }}</p>
                     @include('partials.customer-actions', ['c' => $c, 'ready' => $ready])
                 </li>
             @endforeach
@@ -61,7 +61,7 @@
                 <thead class="bg-soft text-muted"><tr>
                     <th class="px-5 py-2 text-start font-semibold">Client</th>
                     <th class="px-3 py-2 text-start font-semibold">Carte</th>
-                    <th class="px-3 py-2 text-start font-semibold">Dernier tampon</th>
+                    <th class="px-3 py-2 text-start font-semibold">{{ $shop->isPoints() ? 'Dernier achat' : 'Dernier tampon' }}</th>
                     <th class="px-3 py-2 text-start font-semibold">Cadeaux</th>
                     <th class="px-5 py-2 text-end font-semibold">Actions</th>
                 </tr></thead>
@@ -72,13 +72,13 @@
                         <td class="px-5 py-3"><b class="text-navy">{{ $c->name }}</b>@if ($c->has_push)<span class="ms-1" title="Notifications activées" aria-label="Notifications activées">🔔</span>@endif @if ($c->wallet_google_at || $c->wallet_apple_at)<span class="ms-1" title="Carte dans Apple / Google Wallet" aria-label="Carte dans Wallet">💳</span>@endif<span class="block text-xs text-muted" dir="ltr">{{ $c->phone ? '+'.$c->phone : 'sans numéro' }}</span>@include('dashboard.partials.referral-line', ['c' => $c])</td>
                         <td class="px-3 py-3">
                             <div class="flex items-center gap-2">
-                                <div class="h-2 w-24 rounded bg-soft"><div class="h-2 rounded {{ $ready ? 'bg-amber-500' : 'bg-brand' }}" style="width: {{ round($c->stamps / $shop->stamps_required * 100) }}%"></div></div>
-                                <b class="text-navy">{{ $c->stamps }}/{{ $shop->stamps_required }}</b>
+                                <div class="h-2 w-24 rounded bg-soft"><div class="h-2 rounded {{ $ready ? 'bg-amber-500' : 'bg-brand' }}" style="width: {{ min(100, round($c->balance() / $shop->goal() * 100)) }}%"></div></div>
+                                <b class="text-navy">{{ $c->balance() }}/{{ $shop->goal() }}{{ $shop->isPoints() ? ' pts' : '' }}</b>
                             </div>
                             @if ($ready)<span class="pill mt-1 bg-amber-100 text-amber-800">Cadeau prêt</span>@endif
                         </td>
                         <td class="px-3 py-3 whitespace-nowrap">{{ $c->last_stamp_at ? $c->last_stamp_at->format('d/m/Y H:i') : '—' }}</td>
-                        <td class="px-3 py-3">{{ $c->rewards_redeemed }}</td>
+                        <td class="px-3 py-3">{{ $c->rewards_redeemed }}@if ($shop->isPoints())<span class="block text-xs text-muted whitespace-nowrap">{{ number_format($c->total_spent, 0, ',', ' ') }} DA d'achats</span>@endif</td>
                         <td class="px-5 py-3">
                             @include('partials.customer-actions', ['c' => $c, 'ready' => $ready, 'class' => 'justify-end'])
                         </td>

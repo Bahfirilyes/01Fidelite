@@ -92,7 +92,7 @@ class NotificationController extends Controller
             foreach ($shop->activeLocales() as $l) {
                 $v = trim((string) ($data['texts'][$kind][$l] ?? ''));
                 // un texte identique au texte par défaut n'est pas enregistré : il suivra les mises à jour
-                if ($v !== '' && $v !== Customer::defaultAutoText($kind, $l)) {
+                if ($v !== '' && $v !== Customer::defaultAutoText($kind, $l, $shop->isPoints())) {
                     $texts[$kind][$l] = $v;
                 }
             }
@@ -129,11 +129,15 @@ class NotificationController extends Controller
             'one_left' => config('fidelite.push.one_left_after_days').' jours après son avant-dernier tampon',
             'absent' => 'Pas venu depuis '.config('fidelite.absent_days').' jours',
         ];
-        $stamps = ['ready' => $shop->stamps_required, 'one_left' => $shop->stamps_required - 1, 'absent' => max(1, $shop->stamps_required - 4)];
+        $goal = $shop->goal();
+        $stamps = ['ready' => $goal, 'one_left' => $goal - $shop->almostLeft(), 'absent' => $shop->isPoints() ? (int) floor($goal * 0.4) : max(1, $goal - 4)];
+        if ($shop->isPoints()) {
+            $when['one_left'] = config('fidelite.push.one_left_after_days').' jours après un achat, quand il reste moins de 10 % des points';
+        }
 
         $out = [];
         foreach (self::KINDS as $kind => $title) {
-            $demo->stamps = $stamps[$kind];
+            $demo->{$shop->balanceColumn()} = $stamps[$kind];
             $out[$kind] = [$title, $when[$kind], $demo->autoPushBody($kind)];
         }
 
