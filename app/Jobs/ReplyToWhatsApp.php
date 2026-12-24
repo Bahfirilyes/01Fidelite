@@ -31,7 +31,6 @@ class ReplyToWhatsApp
         }
 
         @set_time_limit(180);
-        $cloud->markReadAndTyping((string) $message->wamid);
 
         if (($wait = (int) config('whatsapp.debounce')) > 0) {
             sleep($wait);
@@ -49,9 +48,12 @@ class ReplyToWhatsApp
 
             try {
                 $text = $assistant->reply($conversation);
-                if ($text === null) {
+                // message qui ne concerne pas 01Fidélité (perso, autre produit…) : le robot se tait,
+                // et le message reste « non lu » sur le téléphone du propriétaire
+                if ($text === null || Assistant::isSilence($text)) {
                     return;
                 }
+                $cloud->markReadAndTyping((string) $message->wamid);
                 // nom et type du commerce obtenus : la carte est créée et le lien de connexion inséré
                 $text = $onboarding->apply($conversation, $text);
                 $wamid = $cloud->sendText($conversation->wa_id, $text);

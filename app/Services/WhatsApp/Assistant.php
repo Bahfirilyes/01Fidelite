@@ -13,6 +13,14 @@ class Assistant
 {
     public function __construct(private ?Client $client = null) {}
 
+    /** Réponse de l'IA signifiant « ce message n'est pas pour moi » : rien n'est envoyé. */
+    public const SILENCE = '[[SILENCE]]';
+
+    public static function isSilence(string $text): bool
+    {
+        return str_contains(strtoupper($text), self::SILENCE);
+    }
+
     /** Réponse à envoyer, ou null si l'IA n'a rien à dire (refus, réponse vide). */
     public function reply(WhatsAppConversation $conversation): ?string
     {

@@ -95,6 +95,14 @@ class WhatsAppOnboardingTest extends TestCase
         $this->assertAuthenticatedAs($user);
     }
 
+    public function test_message_hors_sujet_le_robot_se_tait(): void
+    {
+        $this->botSays('[[SILENCE]]');
+
+        Http::assertNothingSent(); // ni réponse, ni accusé de lecture : le message reste non lu sur le téléphone
+        $this->assertSame(0, \App\Models\WhatsAppMessage::where('author', 'bot')->count());
+    }
+
     public function test_lien_falsifie_refuse(): void
     {
         $user = User::factory()->create();
