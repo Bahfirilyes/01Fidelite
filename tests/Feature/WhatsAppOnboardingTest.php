@@ -86,7 +86,7 @@ class WhatsAppOnboardingTest extends TestCase
         $user = User::sole();
 
         $this->get($m[0]);
-        $this->get(route('access.edit'))->assertOk()->assertSee('+213555000111')->assertSee('Mon accès');
+        $this->get(route('access.edit'))->assertOk()->assertSee('+213555000111')->assertSee('Mot de passe et accès');
         $this->put(route('access.update'), ['password' => 'motdepasse1', 'password_confirmation' => 'motdepasse1'])->assertRedirect(route('card.edit'));
         $this->post(route('logout'));
 

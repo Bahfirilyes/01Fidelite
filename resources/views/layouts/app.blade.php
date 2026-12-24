@@ -38,7 +38,7 @@
                 <a href="{{ route('card.edit') }}" class="nav-link {{ request()->routeIs('card.edit') ? 'on' : '' }}">Ma carte de fidélité</a>
                 <a href="{{ route('poster.index') }}" class="nav-link {{ request()->routeIs('poster.*') ? 'on' : '' }}">Affiche QR code</a>
                 <a href="{{ route('settings.edit') }}" class="nav-link {{ request()->routeIs('settings.*') ? 'on' : '' }}">Paramètres</a>
-                <a href="{{ route('access.edit') }}" class="nav-link {{ request()->routeIs('access.*') ? 'on' : '' }}">Mon accès</a>
+                <a href="{{ route('access.edit') }}" class="nav-link {{ request()->routeIs('access.*') ? 'on' : '' }}">Mot de passe et accès</a>
                 <a href="{{ $shop->publicUrl() }}" target="_blank" rel="noopener" class="nav-link">Voir la page client ↗</a>
             @endisset
         </nav>

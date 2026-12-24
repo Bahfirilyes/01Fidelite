@@ -41,7 +41,7 @@
                     </div>
                 </div>
                 <p class="rounded-lg bg-white p-3 text-sm font-semibold text-navy" data-pt-example></p>
-                <p class="hint">Exemple pour « 500 DA offerts tous les 20 000 DA d'achats » : tranche 100 DA, 1 point par tranche, 200 points, cadeau « Bon d'achat de 500 DA ». Les centimes d'une tranche incomplète ne comptent pas ; le surplus au-delà du seuil est gardé pour la carte suivante.</p>
+                <p class="hint">Une tranche incomplète ne compte pas ; le surplus au-delà du seuil est gardé pour la carte suivante.</p>
                 <div>
                     <label class="label" for="bonus_points">Points offerts (bienvenue et parrainage)</label>
                     <input class="input w-40" id="bonus_points" name="bonus_points" type="number" min="0" inputmode="numeric" value="{{ old('bonus_points', $shop->bonus_points) }}">
