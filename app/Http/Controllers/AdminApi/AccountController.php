@@ -29,6 +29,8 @@ class AccountController extends Controller
             'trial_days' => (int) config('fidelite.trial_days'),
             'trial_plan' => config('fidelite.trial_plan'),
             'login_url' => route('login'),
+            // offre spéciale en cours (bouton « appliquer l'offre » dans l'admin central), ou null
+            'annual_offer' => \App\Support\AnnualOffer::summary(),
             // champs propres au produit dans le formulaire de création
             'create_fields' => [
                 ['key' => 'activity', 'label' => 'Activité', 'type' => 'select', 'options' => config('fidelite.activities'), 'required' => false],
@@ -132,6 +134,25 @@ class AccountController extends Controller
         ]);
 
         return ['account' => $this->present($shop->fresh('owner')), 'message' => "« {$shop->name} » mis à jour."];
+    }
+
+    /** Offre spéciale payée : passe sur la formule de l'offre pour 12 mois de plus (depuis l'échéance si elle n'est pas passée). */
+    public function applyOffer(Shop $shop)
+    {
+        $offer = \App\Support\AnnualOffer::summary();
+        abort_unless($offer, 422, 'Aucune offre spéciale en cours.');
+
+        // échéance future d'une formule payée : on prolonge ; essai, formule gratuite ou expiré : à partir d'aujourd'hui
+        $from = $shop->plan === $offer['plan'] && $shop->expires_at?->isFuture() && ! $this->onTrial($shop) ? $shop->expires_at->copy() : now();
+        $shop->forceFill(['plan' => $offer['plan'], 'expires_at' => $from->addMonths(12)->toDateString(), 'is_active' => true, 'last_reminder' => null])->save();
+
+        return ['account' => $this->present($shop->fresh('owner')), 'message' => "Offre appliquée : « {$shop->name} » en {$offer['plan_name']} jusqu'au {$shop->expires_at->format('d/m/Y')} ({$offer['price']} DA)."];
+    }
+
+    /** Encore dans l'essai gratuit de l'inscription (créé il y a moins de trial_days + 1 jours). */
+    private function onTrial(Shop $shop): bool
+    {
+        return $shop->created_at && $shop->created_at->gt(now()->subDays((int) config('fidelite.trial_days') + 1));
     }
 
     /** Prolonge de N mois à partir de l'échéance actuelle (ou d'aujourd'hui si déjà expiré). */

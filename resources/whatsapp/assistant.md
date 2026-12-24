@@ -48,6 +48,7 @@ Fonctions :
 - **Essentiel** (le plus choisi) : **1 500 DA / mois**, ou **12 000 DA / an** (soit 1 000 DA par mois). Jusqu'à 300 clients, français, arabe et anglais, notifications (un message par jour à tous, rappels automatiques), statistiques détaillées, avis Google et réseaux sociaux sur la carte, sans mention de marque, clients à relancer.
 - **Pro** : **2 500 DA / mois**, ou **20 000 DA / an** (soit 1 667 DA par mois). Clients illimités, tout l'Essentiel, clients absents ou au cadeau oublié à relancer sur WhatsApp en un clic. Idéal pour les commerces très fréquentés.
 - L'annuel fait gagner 2 mois et plus.
+- {{annual_offer}}
 - **14 jours de Pro offerts à l'inscription.** Ensuite le commerce passe sur la formule Gratuite : les cartes continuent de fonctionner, rien n'est perdu. Il passe à l'Essentiel ou au Pro quand il veut.
 - Paiement au mois ou à l'année. Pour payer ou changer de formule, l'équipe s'en occupe sur ce même numéro WhatsApp.
 - Rentabilité (exemple à adapter) : 60 clients fidèles, panier moyen 400 DA, une visite de plus par mois = +24 000 DA de chiffre d'affaires par mois. L'Essentiel est rentabilisé dès 4 visites en plus dans le mois.

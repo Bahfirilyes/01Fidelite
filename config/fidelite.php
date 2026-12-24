@@ -14,6 +14,17 @@ return [
     // Durée de l'essai gratuit de la formule d'essai à l'inscription (jours)
     'trial_days' => (int) env('FIDELITE_TRIAL_DAYS', 14),
 
+    /*
+     * Offre spéciale annuelle : 1 an de la formule « plan » au prix « price » au lieu de « regular » (DA),
+     * jusqu'au « until » inclus. Annoncée par le robot WhatsApp ; un clic dans l'admin central l'applique.
+     */
+    'annual_offer' => [
+        'plan' => 'pro',
+        'price' => 12000,
+        'regular' => 20000,
+        'until' => env('FIDELITE_OFFER_UNTIL', '2027-01-31'),
+    ],
+
     // Types d'activité proposés à l'inscription
     'activities' => [
         'cafe' => 'Café / salon de thé', 'restaurant' => 'Restaurant / fast-food', 'patisserie' => 'Pâtisserie / boulangerie',

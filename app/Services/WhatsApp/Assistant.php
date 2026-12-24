@@ -136,6 +136,7 @@ class Assistant
     {
         return strtr(file_get_contents(resource_path('whatsapp/assistant.md')), [
             '{{register_url}}' => config('whatsapp.signup_url') ?: route('register'),
+            '{{annual_offer}}' => \App\Support\AnnualOffer::prompt(),
             '{{activities}}' => collect(config('fidelite.activities'))->map(fn ($label, $code) => "$code ($label)")->implode(', '),
         ]);
     }

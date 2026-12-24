@@ -14,6 +14,7 @@ Route::middleware(AdminApiToken::class)->prefix('admin')->group(function () {
     Route::get('/accounts/{shop}', [AccountController::class, 'show']);
     Route::put('/accounts/{shop}', [AccountController::class, 'update']);
     Route::post('/accounts/{shop}/extend', [AccountController::class, 'extend']);
+    Route::post('/accounts/{shop}/offer', [AccountController::class, 'applyOffer']);
     Route::post('/accounts/{shop}/password', [AccountController::class, 'resetPassword']);
     Route::post('/accounts/{shop}/impersonate', [AccountController::class, 'impersonate']);
     Route::delete('/accounts/{shop}', [AccountController::class, 'destroy']);
