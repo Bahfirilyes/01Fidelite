@@ -80,9 +80,15 @@ Route::middleware(['auth', 'shop'])->prefix('dashboard')->group(function () {
     Route::get('/affiche/imprimer', [PosterController::class, 'print'])->name('poster.print');
     Route::get('/affiche/qr.svg', [PosterController::class, 'qr'])->name('poster.qr');
 
+    Route::get('/acces', [\App\Http\Controllers\Dashboard\AccessController::class, 'edit'])->name('access.edit');
+    Route::put('/acces', [\App\Http\Controllers\Dashboard\AccessController::class, 'update'])->name('access.update');
+
     Route::get('/parametres', [SettingsController::class, 'edit'])->name('settings.edit');
     Route::put('/parametres', [SettingsController::class, 'update'])->name('settings.update');
 });
+
+// Lien de connexion envoyé sur WhatsApp par le robot après création de la carte (signé, 7 jours)
+Route::get('/bienvenue/{user}', \App\Http\Controllers\Auth\WhatsAppWelcomeController::class)->middleware(['signed', 'throttle:20,1'])->name('whatsapp.welcome');
 
 // Connexion depuis l'admin central (lien signé à usage unique)
 Route::get('/sso/{user}', [SsoController::class, 'login'])->middleware('signed')->name('sso');

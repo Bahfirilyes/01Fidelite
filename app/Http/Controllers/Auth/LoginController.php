@@ -17,12 +17,16 @@ class LoginController extends Controller
     public function store(Request $request)
     {
         $credentials = $request->validate([
-            'email' => ['required', 'email'],
+            'email' => ['required', 'string', 'max:190'],
             'password' => ['required', 'string'],
         ]);
+        // comptes créés sur WhatsApp : connexion avec le numéro
+        if (! str_contains($credentials['email'], '@')) {
+            $credentials['email'] = \App\Services\WhatsApp\Onboarding::emailFor(\App\Support\WhatsApp::normalize($credentials['email']) ?? '');
+        }
 
         if (! Auth::attempt($credentials, $request->boolean('remember'))) {
-            throw ValidationException::withMessages(['email' => 'E-mail ou mot de passe incorrect.']);
+            throw ValidationException::withMessages(['email' => 'Identifiant ou mot de passe incorrect.']);
         }
 
         $request->session()->regenerate();

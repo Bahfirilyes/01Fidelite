@@ -6,6 +6,7 @@ use App\Models\WhatsAppConversation;
 use App\Models\WhatsAppMessage;
 use App\Services\WhatsApp\Assistant;
 use App\Services\WhatsApp\Cloud;
+use App\Services\WhatsApp\Onboarding;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
@@ -21,7 +22,7 @@ class ReplyToWhatsApp
 
     public function __construct(public int $messageId) {}
 
-    public function handle(Assistant $assistant, Cloud $cloud): void
+    public function handle(Assistant $assistant, Cloud $cloud, Onboarding $onboarding): void
     {
         $message = WhatsAppMessage::find($this->messageId);
         // robot coupé depuis l'admin : le propriétaire répond lui-même, les messages restent enregistrés
@@ -37,7 +38,7 @@ class ReplyToWhatsApp
         }
 
         // une seule réponse à la fois par conversation
-        Cache::lock('whatsapp-reply-'.$message->conversation_id, 120)->block(100, function () use ($message, $assistant, $cloud) {
+        Cache::lock('whatsapp-reply-'.$message->conversation_id, 120)->block(100, function () use ($message, $assistant, $cloud, $onboarding) {
             $conversation = WhatsAppConversation::find($message->conversation_id);
             $latest = $conversation->messages()->where('direction', 'in')->max('id');
             $answered = $conversation->messages()->where('direction', 'out')->where('id', '>', $message->id)->exists();
@@ -51,6 +52,8 @@ class ReplyToWhatsApp
                 if ($text === null) {
                     return;
                 }
+                // nom et type du commerce obtenus : la carte est créée et le lien de connexion inséré
+                $text = $onboarding->apply($conversation, $text);
                 $wamid = $cloud->sendText($conversation->wa_id, $text);
                 $conversation->messages()->create([
                     'wamid' => $wamid ?: null, 'direction' => 'out', 'author' => 'bot', 'body' => $text,

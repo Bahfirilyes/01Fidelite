@@ -17,8 +17,8 @@ return [
     'phone_number_id' => env('WHATSAPP_PHONE_NUMBER_ID'), // identifiant du numéro (pas le numéro lui-même)
     'graph_version' => env('WHATSAPP_GRAPH_VERSION', 'v23.0'),
 
-    // Lien donné aux commerçants pour créer leur carte (démo en direct puis inscription)
-    'signup_url' => env('WHATSAPP_SIGNUP_URL', 'https://01consulting.eu/dz/fidelite.html#essai'),
+    // Lien donné aux commerçants pour créer leur carte ; vide = la page d'inscription de l'application (/register)
+    'signup_url' => env('WHATSAPP_SIGNUP_URL'),
 
     // Intelligence qui rédige les réponses : gemini (formule gratuite de Google) ou claude (payant, à la consommation)
     'ai' => env('WHATSAPP_AI', 'gemini'),

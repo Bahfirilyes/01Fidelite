@@ -1,0 +1,102 @@
+<?php
+
+namespace App\Services\WhatsApp;
+
+use App\Models\Shop;
+use App\Models\User;
+use App\Models\WhatsAppConversation;
+use App\Services\ShopFactory;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Str;
+use Throwable;
+
+/**
+ * Création de la carte par le robot : quand le prospect a donné le nom et le type de son commerce,
+ * l'IA ajoute la ligne [[CARTE: nom | activité]] à sa réponse et écrit {{lien}} à la place du lien.
+ * Le commerce est créé (essai Pro, sans e-mail) et {{lien}} devient un lien de connexion valable 7 jours.
+ */
+class Onboarding
+{
+    /** Domaine des adresses internes des comptes créés sur WhatsApp (.invalid : jamais une vraie boîte). */
+    public const EMAIL_DOMAIN = 'whatsapp.invalid';
+
+    private const MARKER = '/\[\[\s*CARTE\s*:\s*(.+?)\s*\|\s*([a-z_]+)\s*\]\]/iu';
+
+    public function __construct(private ShopFactory $factory) {}
+
+    public static function emailFor(string $waId): string
+    {
+        return 'wa'.preg_replace('/\D+/', '', $waId).'@'.self::EMAIL_DOMAIN;
+    }
+
+    public static function hasPlaceholderEmail(User $user): bool
+    {
+        return str_ends_with($user->email, '@'.self::EMAIL_DOMAIN);
+    }
+
+    /** Lien qui connecte directement le commerçant à son espace, valable 7 jours. */
+    public static function loginLink(User $user): string
+    {
+        return URL::temporarySignedRoute('whatsapp.welcome', now()->addDays(7), ['user' => $user->id, 'v' => self::version($user)]);
+    }
+
+    /** Empreinte du mot de passe actuel : un lien envoyé avant un changement de mot de passe ne marche plus. */
+    public static function version(User $user): string
+    {
+        return substr(hash_hmac('sha256', (string) $user->password, (string) config('app.key')), 0, 12);
+    }
+
+    /** Applique la réponse de l'IA : crée la carte si demandé, remplace {{lien}}, retire les balises. */
+    public function apply(WhatsAppConversation $conversation, string $text): string
+    {
+        $wantsCard = preg_match(self::MARKER, $text, $m) === 1;
+        $text = trim(preg_replace(self::MARKER, '', $text));
+
+        $shop = $conversation->shop;
+        if (! $shop && $wantsCard) {
+            $shop = $this->create($conversation, $m[1], strtolower($m[2]));
+        }
+
+        $link = $shop?->owner ? self::loginLink($shop->owner) : route('register');
+        if (str_contains($text, '{{lien}}')) {
+            return str_replace('{{lien}}', $link, $text);
+        }
+
+        // carte créée mais l'IA a oublié d'écrire {{lien}} : on ajoute le lien à la fin
+        return $wantsCard && $shop ? $text."\n".$link : $text;
+    }
+
+    private function create(WhatsAppConversation $conversation, string $name, string $activity): ?Shop
+    {
+        $name = Str::limit(trim($name, " \t\"'«»"), 120, '');
+        if ($name === '') {
+            return null;
+        }
+        if (! array_key_exists($activity, config('fidelite.activities'))) {
+            $activity = 'autre';
+        }
+
+        try {
+            // carte déjà créée par le robot pour ce numéro (conversation recréée) : on la reprend.
+            // Pas de reprise d'un compte du site par son numéro : ce numéro est saisi librement par le commerçant.
+            $existing = User::where('email', self::emailFor($conversation->wa_id))->first()?->shop;
+            $shop = $existing ?? $this->factory->create([
+                'shop' => $name,
+                'activity' => $activity,
+                'name' => Str::limit($conversation->name ?: $name, 120, ''),
+                'email' => self::emailFor($conversation->wa_id),
+                'password' => Str::password(32),
+                'whatsapp' => $conversation->wa_id,
+            ]);
+            $conversation->update(['shop_id' => $shop->id]);
+            Log::info('WhatsApp : carte créée par le robot', ['conversation' => $conversation->id, 'shop' => $shop->id, 'reprise' => (bool) $existing]);
+
+            return $shop;
+        } catch (Throwable $e) {
+            Log::error('WhatsApp : création de la carte impossible', ['conversation' => $conversation->id, 'error' => $e->getMessage()]);
+
+            return null;
+        }
+    }
+}

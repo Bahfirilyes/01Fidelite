@@ -7,8 +7,8 @@
     <form method="post" action="{{ route('login') }}" class="mt-8 grid gap-5">
         @csrf
         <div>
-            <label class="label" for="email">E-mail</label>
-            <input class="input" id="email" name="email" type="email" value="{{ old('email') }}" required autofocus autocomplete="email">
+            <label class="label" for="email">E-mail ou numéro WhatsApp</label>
+            <input class="input" id="email" name="email" type="text" value="{{ old('email') }}" required autofocus autocomplete="username">
             @error('email')<p class="error">{{ $message }}</p>@enderror
         </div>
         <div>
