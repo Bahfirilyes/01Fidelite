@@ -18,7 +18,8 @@ Une solution 01Solutions — administrée depuis l'admin central (`/var/www/html
 | Anglais, statistiques, avis Google / réseaux | – | ✓ | ✓ |
 | Notifications aux clients | – | ✓ | ✓ |
 | Thèmes de la page client | Classique, Minimal | + Nuit, Kraft | les 7 |
-| Parrainage entre clients | ✓ | ✓ | ✓ |
+| Carte à points selon le montant (bons d'achat) | ✓ | ✓ | ✓ |
+| Parrainage entre clients | – | ✓ | ✓ |
 | Clients à relancer sur WhatsApp | – | – | ✓ |
 | Mention « 01Fidélité » | ✓ | – | – |
 
