@@ -123,7 +123,7 @@ return [
             'themes' => ['classique', 'minimal'],
             'branding' => true,
             'wallet' => false,
-            'referral' => true,
+            'referral' => false,
         ],
         'essentiel' => [
             'name' => 'Essentiel',

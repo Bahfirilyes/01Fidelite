@@ -31,7 +31,7 @@ Comment ça marche (prêt en 10 minutes, le client en 10 secondes) :
 
 Fonctions :
 - Carte retrouvée : téléphone changé ou lien perdu, le client rescanne l'affiche, tape prénom et numéro, et retrouve ses tampons.
-- **Parrainage** : chaque client invite ses amis depuis sa carte, sur WhatsApp. À la première visite de l'ami, il gagne un tampon.
+- **Parrainage** (formules Essentiel et Pro) : chaque client invite ses amis depuis sa carte, sur WhatsApp. À la première visite de l'ami, il gagne un tampon.
 - **Rappels automatiques** : cadeau qui attend, dernier tampon, client absent ; le bon message part tout seul, en notification, même téléphone verrouillé.
 - Un message à tous : une promo, un nouveau produit, un horaire spécial.
 - **Relance WhatsApp en un clic** : la liste des clients à relancer, avec un message déjà prêt.
@@ -44,7 +44,7 @@ Fonctions :
 
 ## Prix (en dinars, sans engagement)
 
-- **Gratuit** : 0 DA pour toujours. Jusqu'à 30 clients, tampon par code ou par scan, affiche QR, français et arabe, carte sur l'écran d'accueil, parrainage. (Sans notifications, statistiques ni clients à relancer.)
+- **Gratuit** : 0 DA pour toujours. Jusqu'à 30 clients, tampon par code ou par scan, affiche QR, français et arabe, carte sur l'écran d'accueil. (Sans parrainage, notifications, statistiques ni clients à relancer.)
 - **Essentiel** (le plus choisi) : **1 500 DA / mois**, ou **12 000 DA / an** (soit 1 000 DA par mois). Jusqu'à 300 clients, français, arabe et anglais, notifications (un message par jour à tous, rappels automatiques), statistiques détaillées, avis Google et réseaux sociaux sur la carte, sans mention de marque, clients à relancer.
 - **Pro** : **2 500 DA / mois**, ou **20 000 DA / an** (soit 1 667 DA par mois). Clients illimités, tout l'Essentiel, clients absents ou au cadeau oublié à relancer sur WhatsApp en un clic. Idéal pour les commerces très fréquentés.
 - L'annuel fait gagner 2 mois et plus.
