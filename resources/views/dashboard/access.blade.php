@@ -4,12 +4,14 @@
 <p class="mt-1 text-muted">Votre e-mail de connexion et votre mot de passe.</p>
 <form method="post" action="{{ route('access.update') }}" class="card mt-8 grid max-w-xl gap-5 p-6">
     @csrf @method('put')
-    @if ($placeholder)
+    @if ($needsEmail ?? false)
+        <p class="text-sm text-muted">Ajoutez votre <b>e-mail</b> : avec ce mot de passe, il vous servira à vous connecter plus tard.</p>
+    @elseif ($placeholder)
         <p class="text-sm text-muted">Pour vous connecter plus tard, tapez votre <b>numéro WhatsApp</b> (+{{ preg_replace('/\D/', '', $shop->whatsapp ?? '') }}) et ce mot de passe. Vous pouvez aussi ajouter un e-mail.</p>
     @endif
     <div>
-        <label class="label" for="email">E-mail {{ $placeholder ? '(facultatif)' : '' }}</label>
-        <input class="input" id="email" name="email" type="email" value="{{ old('email', $placeholder ? '' : auth()->user()->email) }}" maxlength="190" autocomplete="email" {{ $placeholder ? '' : 'required' }}>
+        <label class="label" for="email">E-mail {{ $placeholder && ! ($needsEmail ?? false) ? '(facultatif)' : '' }}</label>
+        <input class="input" id="email" name="email" type="email" value="{{ old('email', $placeholder ? '' : auth()->user()->email) }}" maxlength="190" autocomplete="email" {{ $placeholder && ! ($needsEmail ?? false) ? '' : 'required' }}>
         @error('email')<p class="error">{{ $message }}</p>@enderror
     </div>
     @unless ($placeholder)

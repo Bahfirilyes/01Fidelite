@@ -15,7 +15,7 @@ class Cloud
         $response = $this->request()->post($this->endpoint(), [
             'messaging_product' => 'whatsapp',
             'recipient_type' => 'individual',
-            'to' => $to,
+            ...self::recipient($to),
             'type' => 'text',
             'text' => ['body' => mb_substr($body, 0, 4096), 'preview_url' => true],
         ]);
@@ -34,7 +34,7 @@ class Cloud
         $response = $this->request()->post($this->endpoint(), [
             'messaging_product' => 'whatsapp',
             'recipient_type' => 'individual',
-            'to' => $to,
+            ...self::recipient($to),
             'type' => 'video',
             'video' => $video,
         ]);
@@ -55,6 +55,17 @@ class Cloud
             'message_id' => $wamid,
             'typing_indicator' => ['type' => 'text'],
         ]);
+    }
+
+    /** Destinataire : « to » pour un numéro, « recipient » pour l'identifiant Meta d'un client sans numéro (« DZ.123… »). */
+    public static function recipient(string $to): array
+    {
+        return self::isUserId($to) ? ['recipient' => $to] : ['to' => $to];
+    }
+
+    public static function isUserId(string $waId): bool
+    {
+        return (bool) preg_match('/^[A-Z]{2}\./', $waId);
     }
 
     private function request(): PendingRequest

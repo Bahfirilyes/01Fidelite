@@ -194,4 +194,41 @@ class WhatsAppWebhookTest extends TestCase
         $this->webhook($payload)->assertOk();
         $this->assertDatabaseCount('whatsapp_messages', 0);
     }
+
+    public function test_client_sans_numero_repondu_par_son_identifiant_meta(): void
+    {
+        config(['whatsapp.ai' => 'claude']);
+        $this->mock(\App\Services\WhatsApp\Assistant::class)->shouldReceive('reply')->andReturn('Bonjour');
+        Http::fake(['graph.facebook.com/*' => fn () => Http::response(['messages' => [['id' => 'wamid.'.uniqid('', true)]]])]);
+
+        // client avec nom d'utilisateur : pas de « from », seulement « from_user_id »
+        $this->webhook($this->payload('messages', [
+            'contacts' => [['profile' => ['name' => 'Nadia'], 'user_id' => 'DZ.481900000000680']],
+            'messages' => [['from_user_id' => 'DZ.481900000000680', 'id' => 'wamid.u1', 'type' => 'text', 'text' => ['body' => 'Prix ?']]],
+        ]))->assertOk();
+
+        $conversation = WhatsAppConversation::sole();
+        $this->assertSame('DZ.481900000000680', $conversation->wa_id);
+        $this->assertSame('Nadia', $conversation->name);
+        Http::assertSent(fn ($r) => ($r->data()['type'] ?? null) === 'text' && $r['recipient'] === 'DZ.481900000000680' && ! isset($r->data()['to']));
+
+        // plus tard le numéro est partagé : même conversation, désormais par numéro
+        $this->webhook($this->payload('messages', [
+            'contacts' => [['profile' => ['name' => 'Nadia'], 'wa_id' => '213555000999', 'user_id' => 'DZ.481900000000680']],
+            'messages' => [['from' => '213555000999', 'from_user_id' => 'DZ.481900000000680', 'id' => 'wamid.u2', 'type' => 'text', 'text' => ['body' => 'Merci']]],
+        ]))->assertOk();
+        $this->assertSame('213555000999', WhatsAppConversation::sole()->wa_id);
+    }
+
+    public function test_message_sans_aucun_identifiant_ignore_et_journalise(): void
+    {
+        \Illuminate\Support\Facades\Log::spy();
+        $this->webhook($this->payload('messages', [
+            'messages' => [['id' => 'wamid.x', 'type' => 'text', 'text' => ['body' => 'secret']]],
+        ]))->assertOk();
+
+        $this->assertDatabaseCount('whatsapp_conversations', 0);
+        \Illuminate\Support\Facades\Log::shouldHaveReceived('warning')->withArgs(fn ($m, $ctx) => str_contains($m, 'sans numéro')
+            && $ctx['contenu']['messages'][0]['text']['body'] === '[6 caractères]');
+    }
 }

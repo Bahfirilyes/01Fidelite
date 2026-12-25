@@ -13,19 +13,23 @@ class AccessController extends Controller
 {
     public function edit(Request $request)
     {
-        return view('dashboard.access', ['placeholder' => Onboarding::hasPlaceholderEmail($request->user())]);
+        $placeholder = Onboarding::hasPlaceholderEmail($request->user());
+
+        return view('dashboard.access', ['placeholder' => $placeholder, 'needsEmail' => $placeholder && ! $request->user()->shop?->whatsapp]);
     }
 
     public function update(Request $request)
     {
         $user = $request->user();
         $placeholder = Onboarding::hasPlaceholderEmail($user);
+        // client WhatsApp sans numéro connu (nom d'utilisateur) : l'e-mail est son seul identifiant de connexion
+        $needsEmail = $placeholder && ! $user->shop?->whatsapp;
 
         // compte créé sur WhatsApp : premier mot de passe, sans ancien mot de passe connu ;
         // sinon le mot de passe actuel est demandé (un téléphone resté connecté ne suffit pas à changer l'accès)
         $data = $request->validate([
             'current_password' => $placeholder ? ['nullable'] : ['required', 'current_password'],
-            'email' => [$placeholder ? 'nullable' : 'required', 'email', 'max:190', Rule::unique('users', 'email')->ignore($user->id)],
+            'email' => [$placeholder && ! $needsEmail ? 'nullable' : 'required', 'email', 'max:190', Rule::unique('users', 'email')->ignore($user->id)],
             'password' => ['required', 'confirmed', Password::min(8)],
         ], ['current_password.current_password' => 'Le mot de passe actuel est incorrect.'], ['password' => 'nouveau mot de passe', 'current_password' => 'mot de passe actuel']);
 

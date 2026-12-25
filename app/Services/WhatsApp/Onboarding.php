@@ -27,6 +27,11 @@ class Onboarding
 
     public static function emailFor(string $waId): string
     {
+        // client sans numéro (identifiant Meta « DZ.123… ») : adresse distincte des numéros
+        if (Cloud::isUserId($waId)) {
+            return 'wa-'.strtolower(preg_replace('/[^A-Za-z0-9]+/', '', $waId)).'@'.self::EMAIL_DOMAIN;
+        }
+
         return 'wa'.preg_replace('/\D+/', '', $waId).'@'.self::EMAIL_DOMAIN;
     }
 
@@ -87,7 +92,7 @@ class Onboarding
                 'name' => Str::limit($conversation->name ?: $name, 120, ''),
                 'email' => self::emailFor($conversation->wa_id),
                 'password' => Str::password(32),
-                'whatsapp' => $conversation->wa_id,
+                'whatsapp' => Cloud::isUserId($conversation->wa_id) ? null : $conversation->wa_id,
             ]);
             $conversation->update(['shop_id' => $shop->id]);
             Log::info('WhatsApp : carte créée par le robot', ['conversation' => $conversation->id, 'shop' => $shop->id, 'reprise' => (bool) $existing]);
