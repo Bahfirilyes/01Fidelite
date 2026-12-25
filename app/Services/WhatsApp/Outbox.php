@@ -27,7 +27,7 @@ class Outbox
             if ($replyTo && $i > 0) {
                 $this->cloud->markReadAndTyping($replyTo);
             }
-            $wait = Assistant::typingDelay($part) - ($i === 0 ? $alreadySpent : 0);
+            $wait = Assistant::humanDelay($part, $i === 0) - ($i === 0 ? $alreadySpent : 0);
             if ($wait > 0) {
                 usleep((int) ($wait * 1_000_000));
             }

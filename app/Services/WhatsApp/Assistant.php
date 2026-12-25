@@ -69,6 +69,19 @@ class Assistant
         return max((float) config('whatsapp.typing_min'), min((float) config('whatsapp.typing_max'), mb_strlen($part) / $cps));
     }
 
+    /** Pause avant un message qui suit un autre : temps de frappe, plus un temps de relecture au hasard, plus ou moins 20 %. */
+    public static function humanDelay(string $part, bool $first): float
+    {
+        $typing = self::typingDelay($part);
+        if ($typing <= 0) {
+            return 0;
+        }
+        [$min, $max] = array_pad((array) config('whatsapp.typing_pause', [2, 6]), 2, 0);
+        $pause = $first ? 0 : $min + (mt_rand() / mt_getrandmax()) * max(0, $max - $min);
+
+        return ($typing + $pause) * (0.8 + 0.4 * (mt_rand() / mt_getrandmax()));
+    }
+
     public static function isSilence(string $text): bool
     {
         return str_contains(strtoupper($text), self::SILENCE);

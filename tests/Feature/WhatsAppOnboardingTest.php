@@ -181,4 +181,22 @@ class WhatsAppOnboardingTest extends TestCase
             && str_contains($r['systemInstruction']['parts'][0]['text'], '**Il a déjà une carte** : « Coiffeur »')
             && str_contains($r['systemInstruction']['parts'][0]['text'], '0 client(s)'));
     }
+
+    public function test_delai_humain_avec_pause_entre_messages(): void
+    {
+        config(['whatsapp.typing_cps' => 5, 'whatsapp.typing_min' => 4, 'whatsapp.typing_max' => 25, 'whatsapp.typing_pause' => [2, 6]]);
+        $msg = str_repeat('a', 50); // 10 s de frappe
+
+        foreach (range(1, 20) as $_) {
+            $first = Assistant::humanDelay($msg, true);
+            $next = Assistant::humanDelay($msg, false);
+            $this->assertGreaterThanOrEqual(8, $first);   // 10 s ± 20 %
+            $this->assertLessThanOrEqual(12, $first);
+            $this->assertGreaterThanOrEqual(9.6, $next);  // (10 + 2..6 s) ± 20 %
+            $this->assertLessThanOrEqual(19.2, $next);
+        }
+
+        config(['whatsapp.typing_cps' => 0]);
+        $this->assertSame(0.0, (float) Assistant::humanDelay($msg, false));
+    }
 }

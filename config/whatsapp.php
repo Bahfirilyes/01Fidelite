@@ -39,9 +39,12 @@ return [
 
     // Temps de frappe « humain » avant chaque message : caractères tapés par seconde (0 = envoi immédiat),
     // entre un minimum et un maximum de secondes par message
-    'typing_cps' => (float) env('WHATSAPP_TYPING_CPS', 12),
-    'typing_min' => (float) env('WHATSAPP_TYPING_MIN', 2),
-    'typing_max' => (float) env('WHATSAPP_TYPING_MAX', 12),
+    // (une personne tape 4 à 5 caractères par seconde sur un téléphone)
+    'typing_cps' => (float) env('WHATSAPP_TYPING_CPS', 5),
+    'typing_min' => (float) env('WHATSAPP_TYPING_MIN', 4),
+    'typing_max' => (float) env('WHATSAPP_TYPING_MAX', 25),
+    // pause entre deux messages (secondes, tirée au hasard dans cet intervalle), comme quelqu'un qui relit avant d'écrire la suite
+    'typing_pause' => [(float) env('WHATSAPP_TYPING_PAUSE_MIN', 2), (float) env('WHATSAPP_TYPING_PAUSE_MAX', 6)],
 
     // Relance du soir des prospects silencieux, dans la fenêtre gratuite de 24 h (aucun modèle payant)
     'follow_up' => [

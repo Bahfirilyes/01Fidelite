@@ -30,14 +30,14 @@ class ReplyToWhatsApp
             return;
         }
 
-        @set_time_limit(300);
+        @set_time_limit(420);
 
         if (($wait = (int) config('whatsapp.debounce')) > 0) {
             sleep($wait);
         }
 
         // une seule réponse à la fois par conversation
-        Cache::lock('whatsapp-reply-'.$message->conversation_id, 240)->block(200, function () use ($message, $assistant, $cloud, $outbox) {
+        Cache::lock('whatsapp-reply-'.$message->conversation_id, 360)->block(300, function () use ($message, $assistant, $cloud, $outbox) {
             $conversation = WhatsAppConversation::find($message->conversation_id);
             $latest = $conversation->messages()->where('direction', 'in')->max('id');
             $answered = $conversation->messages()->where('direction', 'out')->where('id', '>', $message->id)->exists();
