@@ -17,7 +17,10 @@ use Illuminate\Validation\Rule;
  */
 class AccountController extends Controller
 {
-    private const FILTERS = ['all', 'expiring', 'expired', 'suspended', 'unlimited'];
+    /** Nombre de clients à partir duquel un nouveau commerce n'est plus « à accompagner ». */
+    private const ONBOARDED = 5;
+
+    private const FILTERS = ['all', 'expiring', 'expired', 'suspended', 'unlimited', 'onboarding'];
 
     /** Description du produit : libellés, formules, durées, champs de formulaire. */
     public function meta()
@@ -71,6 +74,9 @@ class AccountController extends Controller
             'expired' => fn ($q) => $q->where('is_active', true)->where('expires_at', '<', $today),
             'suspended' => fn ($q) => $q->where('is_active', false),
             'unlimited' => fn ($q) => $q->whereNull('expires_at'),
+            // à accompagner : inscrits depuis moins de 30 jours, moins de 5 clients sur leur carte
+            'onboarding' => fn ($q) => $q->where('is_active', true)->where('created_at', '>=', now()->subDays(30))
+                ->has('customers', '<', self::ONBOARDED),
         ];
         $counts = collect($scopes)->map(fn ($scope) => $scope(Shop::query())->count());
 
@@ -256,6 +262,10 @@ class AccountController extends Controller
                 ['label' => 'Tampons 30 j', 'value' => $s->stamps_30 ?? 0],
             ],
             'created_at' => $s->created_at?->toDateString(),
+            // compte créé par le robot WhatsApp (sans e-mail), et commerce encore à accompagner
+            'source' => $s->owner && \App\Services\WhatsApp\Onboarding::hasPlaceholderEmail($s->owner) ? 'whatsapp' : 'site',
+            'onboarding' => $s->is_active && $s->created_at?->gte(now()->subDays(30))
+                && ($s->customers_count ?? $s->customers()->count()) < self::ONBOARDED,
         ];
     }
 

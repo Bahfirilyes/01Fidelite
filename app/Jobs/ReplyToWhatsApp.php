@@ -52,6 +52,9 @@ class ReplyToWhatsApp
                 // message qui ne concerne pas 01Fidélité (perso, autre produit…) : le robot se tait,
                 // et le message reste « non lu » sur le téléphone du propriétaire
                 if ($text === null || Assistant::isSilence($text)) {
+                    // trace de chaque silence : un prospect ignoré à tort doit se voir dans le journal
+                    Log::info('WhatsApp : le robot se tait', ['conversation' => $conversation->id, 'raison' => $text === null ? 'réponse vide' : 'hors sujet', 'message' => mb_substr((string) $message->body, 0, 80)]);
+
                     return;
                 }
                 $cloud->markReadAndTyping((string) $message->wamid);

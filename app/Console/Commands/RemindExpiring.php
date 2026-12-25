@@ -27,7 +27,9 @@ class RemindExpiring extends Command
             ->each(function (Shop $r) use ($stages, &$sent) {
                 $days = $r->daysLeft();
                 $key = $r->expires_at->toDateString().'|'.$days;
-                if (! in_array($days, $stages, true) || $r->last_reminder === $key || ! $r->owner?->email) {
+                if (! in_array($days, $stages, true) || $r->last_reminder === $key || ! $r->owner?->email
+                    // compte créé sur WhatsApp sans e-mail : relance depuis l'admin (« À renouveler » → WhatsApp)
+                    || \App\Services\WhatsApp\Onboarding::hasPlaceholderEmail($r->owner)) {
                     return;
                 }
 

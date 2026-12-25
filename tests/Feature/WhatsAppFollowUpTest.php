@@ -100,4 +100,27 @@ class WhatsAppFollowUpTest extends TestCase
 
         $this->withToken('jeton-admin')->putJson('/api/admin/whatsapp/flash-offer', ['stop' => true])->assertOk()->assertJsonPath('flash_offer', null);
     }
+
+    public function test_commerces_a_accompagner_et_pas_d_e_mail_factice(): void
+    {
+        $f = app(ShopFactory::class);
+        $nouveau = $f->create(['shop' => 'Coiffure Amine', 'name' => 'A', 'email' => 'wa213500000001@whatsapp.invalid', 'password' => 'motdepasse1', 'whatsapp' => '213500000001']);
+        $actif = $f->create(['shop' => 'Café Actif', 'name' => 'B', 'email' => 'b@ex.dz', 'password' => 'motdepasse1', 'whatsapp' => '0555000222']);
+        foreach (range(1, 5) as $i) {
+            $actif->customers()->create(['name' => "Client $i", 'phone' => '05550003'.str_pad($i, 2, '0', STR_PAD_LEFT)]);
+        }
+
+        $res = $this->withToken('jeton-admin')->getJson('/api/admin/accounts?f=onboarding')->assertOk();
+        $this->assertSame(1, $res->json('counts.onboarding'));
+        $this->assertSame(['Coiffure Amine'], array_column($res->json('data'), 'name'));
+        $this->assertSame('whatsapp', $res->json('data.0.source'));
+        $this->assertTrue($res->json('data.0.onboarding'));
+
+        // rappel d'échéance par e-mail : jamais vers l'adresse interne d'un compte WhatsApp
+        \Illuminate\Support\Facades\Notification::fake();
+        Carbon::setTestNow(now()->addDays(13));
+        $this->artisan('fidelite:remind-expiring')->assertSuccessful();
+        \Illuminate\Support\Facades\Notification::assertNothingSentTo($nouveau->owner);
+        \Illuminate\Support\Facades\Notification::assertSentTo($actif->owner, \App\Notifications\SubscriptionExpiring::class);
+    }
 }
