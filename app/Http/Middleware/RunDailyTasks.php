@@ -23,6 +23,7 @@ class RunDailyTasks
     public function terminate(Request $request, Response $response): void
     {
         $this->autoPush();
+        $this->whatsAppFollowUp();
         if (now()->hour < 9) {
             return;
         }
@@ -33,6 +34,23 @@ class RunDailyTasks
 
         try {
             Cache::lock('fidelite.reminders', 300)->get(fn () => Artisan::call('fidelite:remind-expiring', ['--via' => 'visite']));
+        } catch (Throwable $e) {
+            report($e);
+        }
+    }
+
+    /** Relance du soir WhatsApp, si la tâche cron n'a pas tourné (la fenêtre de 24 h est vérifiée par la commande). */
+    private function whatsAppFollowUp(): void
+    {
+        if (! config('whatsapp.enabled') || now()->format('H:i') < config('whatsapp.follow_up.at', '20:15')) {
+            return;
+        }
+        if ((Cache::get('whatsapp.follow_up.last_run')['date'] ?? null) === now()->toDateString()) {
+            return;
+        }
+
+        try {
+            Cache::lock('whatsapp.follow_up', 3600)->get(fn () => Artisan::call('whatsapp:follow-up', ['--via' => 'visite']));
         } catch (Throwable $e) {
             report($e);
         }

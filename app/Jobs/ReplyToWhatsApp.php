@@ -6,7 +6,7 @@ use App\Models\WhatsAppConversation;
 use App\Models\WhatsAppMessage;
 use App\Services\WhatsApp\Assistant;
 use App\Services\WhatsApp\Cloud;
-use App\Services\WhatsApp\Onboarding;
+use App\Services\WhatsApp\Outbox;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
@@ -22,7 +22,7 @@ class ReplyToWhatsApp
 
     public function __construct(public int $messageId) {}
 
-    public function handle(Assistant $assistant, Cloud $cloud, Onboarding $onboarding): void
+    public function handle(Assistant $assistant, Cloud $cloud, Outbox $outbox): void
     {
         $message = WhatsAppMessage::find($this->messageId);
         // robot coupé depuis l'admin : le propriétaire répond lui-même, les messages restent enregistrés
@@ -30,14 +30,14 @@ class ReplyToWhatsApp
             return;
         }
 
-        @set_time_limit(180);
+        @set_time_limit(300);
 
         if (($wait = (int) config('whatsapp.debounce')) > 0) {
             sleep($wait);
         }
 
         // une seule réponse à la fois par conversation
-        Cache::lock('whatsapp-reply-'.$message->conversation_id, 120)->block(100, function () use ($message, $assistant, $cloud, $onboarding) {
+        Cache::lock('whatsapp-reply-'.$message->conversation_id, 240)->block(200, function () use ($message, $assistant, $cloud, $outbox) {
             $conversation = WhatsAppConversation::find($message->conversation_id);
             $latest = $conversation->messages()->where('direction', 'in')->max('id');
             $answered = $conversation->messages()->where('direction', 'out')->where('id', '>', $message->id)->exists();
@@ -47,6 +47,7 @@ class ReplyToWhatsApp
             }
 
             try {
+                $started = microtime(true);
                 $text = $assistant->reply($conversation);
                 // message qui ne concerne pas 01Fidélité (perso, autre produit…) : le robot se tait,
                 // et le message reste « non lu » sur le téléphone du propriétaire
@@ -54,12 +55,8 @@ class ReplyToWhatsApp
                     return;
                 }
                 $cloud->markReadAndTyping((string) $message->wamid);
-                // nom et type du commerce obtenus : la carte est créée et le lien de connexion inséré
-                $text = $onboarding->apply($conversation, $text);
-                $wamid = $cloud->sendText($conversation->wa_id, $text);
-                $conversation->messages()->create([
-                    'wamid' => $wamid ?: null, 'direction' => 'out', 'author' => 'bot', 'body' => $text,
-                ]);
+                // carte et lien, plusieurs petits messages avec temps de frappe, vidéo si demandée
+                $outbox->deliver($conversation, $text, (string) $message->wamid, microtime(true) - $started);
             } catch (Throwable $e) {
                 Log::error('WhatsApp : réponse impossible', ['conversation' => $conversation->id, 'error' => $e->getMessage()]);
             }

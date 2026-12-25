@@ -12,3 +12,6 @@ Illuminate\Support\Facades\Schedule::command('fidelite:remind-expiring')->dailyA
 
 // Rappels automatiques sur le téléphone des clients (cadeau prêt, plus qu'un tampon, client absent)
 Illuminate\Support\Facades\Schedule::command('fidelite:push-auto')->dailyAt(sprintf('%02d:00', config('fidelite.push.auto_hour', 11)));
+
+// Relance du soir des prospects WhatsApp (fenêtre gratuite de 24 h)
+Illuminate\Support\Facades\Schedule::command('whatsapp:follow-up')->dailyAt(config('whatsapp.follow_up.at', '20:15'))->withoutOverlapping(60);

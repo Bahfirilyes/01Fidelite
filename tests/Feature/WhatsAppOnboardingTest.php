@@ -20,7 +20,7 @@ class WhatsAppOnboardingTest extends TestCase
     {
         parent::setUp();
         config(['whatsapp.enabled' => true, 'whatsapp.debounce' => 0, 'whatsapp.access_token' => 't', 'whatsapp.phone_number_id' => '123']);
-        Http::fake(['graph.facebook.com/*' => Http::response(['messages' => [['id' => 'wamid.out']]])]);
+        Http::fake(['graph.facebook.com/*' => fn () => Http::response(['messages' => [['id' => 'wamid.'.uniqid('', true)]]])]);
     }
 
     private function botSays(string $text): WhatsAppConversation
@@ -107,5 +107,51 @@ class WhatsAppOnboardingTest extends TestCase
     {
         $user = User::factory()->create();
         $this->get('/bienvenue/'.$user->id.'?v='.Onboarding::version($user))->assertForbidden();
+    }
+
+    public function test_le_robot_envoie_la_video_de_demonstration(): void
+    {
+        config(['whatsapp.demo_video' => 'https://exemple.test/demo.mp4']);
+        $conversation = $this->botSays("Voici une vidéo de démonstration 👇\n[[VIDEO]]");
+
+        $sent = collect(Http::recorded())->map(fn ($p) => $p[0]->data())->filter(fn ($d) => isset($d['type']));
+        $this->assertSame(['text', 'video'], $sent->pluck('type')->values()->all());
+        $this->assertSame('Voici une vidéo de démonstration', $sent->first()['text']['body']);
+        $this->assertSame('https://exemple.test/demo.mp4', $sent->last()['video']['link']);
+        $this->assertSame(2, $conversation->messages()->where('direction', 'out')->count());
+    }
+
+    public function test_video_seule_sans_texte(): void
+    {
+        config(['whatsapp.demo_video' => 'https://exemple.test/demo.mp4']);
+        $this->botSays('[[VIDEO]]');
+
+        $sent = collect(Http::recorded())->map(fn ($p) => $p[0]->data())->filter(fn ($d) => isset($d['type']));
+        $this->assertSame(['video'], $sent->pluck('type')->values()->all());
+    }
+
+    public function test_reponse_humaine_en_plusieurs_messages_sans_emoji(): void
+    {
+        $conversation = $this->botSays("Bonjour 👋\n\nLa carte est gratuite jusqu'à 30 clients ✅\n\nC'est quel type de commerce ? 😉");
+
+        $texts = collect(Http::recorded())->map(fn ($p) => $p[0]['text']['body'] ?? null)->filter()->values()->all();
+        $this->assertSame(['Bonjour', "La carte est gratuite jusqu'à 30 clients", "C'est quel type de commerce ?"], $texts);
+        $this->assertSame(3, $conversation->messages()->where('author', 'bot')->count());
+    }
+
+    public function test_decoupage_limite_a_quatre_messages_et_garde_l_arabe(): void
+    {
+        $parts = Assistant::parts("السلام عليكم\n\nأ\n\nب\n\nج\n\nد");
+        $this->assertCount(4, $parts);
+        $this->assertSame('السلام عليكم', $parts[0]);
+        $this->assertSame("ج\n\nد", $parts[3]);
+    }
+
+    public function test_temps_de_frappe_proportionnel(): void
+    {
+        config(['whatsapp.typing_cps' => 10, 'whatsapp.typing_min' => 2, 'whatsapp.typing_max' => 12]);
+        $this->assertSame(2.0, Assistant::typingDelay('Oui'));
+        $this->assertSame(5.0, Assistant::typingDelay(str_repeat('a', 50)));
+        $this->assertSame(12.0, Assistant::typingDelay(str_repeat('a', 500)));
     }
 }

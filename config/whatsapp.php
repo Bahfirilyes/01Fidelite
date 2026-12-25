@@ -19,6 +19,8 @@ return [
 
     // Lien donné aux commerçants pour créer leur carte ; vide = la page d'inscription de l'application (/register)
     'signup_url' => env('WHATSAPP_SIGNUP_URL'),
+    // vidéo de démonstration envoyée par le robot (MP4, 16 Mo max). Vide : public/video/01fidelite-demo.mp4
+    'demo_video' => env('WHATSAPP_DEMO_VIDEO'),
 
     // Intelligence qui rédige les réponses : gemini (formule gratuite de Google) ou claude (payant, à la consommation)
     'ai' => env('WHATSAPP_AI', 'gemini'),
@@ -34,6 +36,20 @@ return [
 
     // Attente avant de répondre, pour regrouper les messages envoyés à la suite (secondes)
     'debounce' => (int) env('WHATSAPP_DEBOUNCE', 6),
+
+    // Temps de frappe « humain » avant chaque message : caractères tapés par seconde (0 = envoi immédiat),
+    // entre un minimum et un maximum de secondes par message
+    'typing_cps' => (float) env('WHATSAPP_TYPING_CPS', 12),
+    'typing_min' => (float) env('WHATSAPP_TYPING_MIN', 2),
+    'typing_max' => (float) env('WHATSAPP_TYPING_MAX', 12),
+
+    // Relance du soir des prospects silencieux, dans la fenêtre gratuite de 24 h (aucun modèle payant)
+    'follow_up' => [
+        'enabled' => (bool) env('WHATSAPP_FOLLOW_UP', true),
+        'at' => env('WHATSAPP_FOLLOW_UP_AT', '20:15'),
+        'quiet_hours' => (int) env('WHATSAPP_FOLLOW_UP_QUIET_HOURS', 2), // silence minimum du client avant relance
+        'max' => (int) env('WHATSAPP_FOLLOW_UP_MAX', 50),
+    ],
 
     // Quand le propriétaire répond lui-même depuis son téléphone, le robot peut se taire dans cette conversation (heures).
     // 0 = le robot continue de répondre (ses réponses tiennent compte de ce que le propriétaire a écrit).

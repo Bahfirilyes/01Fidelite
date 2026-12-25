@@ -27,6 +27,25 @@ class Cloud
         return (string) $response->json('messages.0.id');
     }
 
+    /** Envoie une vidéo hébergée à une adresse publique (MP4 H.264/AAC, 16 Mo max) ; renvoie le wamid. */
+    public function sendVideo(string $to, string $link, ?string $caption = null): string
+    {
+        $video = array_filter(['link' => $link, 'caption' => $caption ? mb_substr($caption, 0, 1024) : null]);
+        $response = $this->request()->post($this->endpoint(), [
+            'messaging_product' => 'whatsapp',
+            'recipient_type' => 'individual',
+            'to' => $to,
+            'type' => 'video',
+            'video' => $video,
+        ]);
+
+        if ($response->failed()) {
+            throw new RuntimeException('WhatsApp : vidéo refusée ('.$response->status().') '.$response->body());
+        }
+
+        return (string) $response->json('messages.0.id');
+    }
+
     /** Marque le message du client comme lu et affiche « en train d'écrire… » (jusqu'à la réponse, 25 s max). */
     public function markReadAndTyping(string $wamid): void
     {

@@ -16,15 +16,77 @@ class Assistant
     /** Réponse de l'IA signifiant « ce message n'est pas pour moi » : rien n'est envoyé. */
     public const SILENCE = '[[SILENCE]]';
 
+    /** Balise ajoutée par l'IA quand le client a besoin de la démonstration complète en vidéo. */
+    public const VIDEO = '[[VIDEO]]';
+
+    /** Retire la balise vidéo ; $wantsVideo dit si elle était présente. */
+    public static function extractVideo(string $text, ?bool &$wantsVideo = null): string
+    {
+        $wantsVideo = (bool) preg_match('/\[\[\s*VID[EÉ]O\s*\]\]/iu', $text);
+
+        return trim(preg_replace('/\[\[\s*VID[EÉ]O\s*\]\]/iu', '', $text));
+    }
+
+    /** Adresse publique de la vidéo de démonstration (null : pas de vidéo). */
+    public static function demoVideoUrl(): ?string
+    {
+        if ($url = config('whatsapp.demo_video')) {
+            return $url;
+        }
+
+        return is_file(public_path('video/01fidelite-demo.mp4')) ? asset('video/01fidelite-demo.mp4') : null;
+    }
+
+    /**
+     * Réponse « humaine » : sans émoji, découpée en petits messages (paragraphes séparés par une ligne vide),
+     * 4 au plus : au-delà, la fin est regroupée dans le dernier.
+     *
+     * @return list<string>
+     */
+    public static function parts(string $text): array
+    {
+        $text = preg_replace('/[\x{1F000}-\x{1FAFF}\x{2600}-\x{27BF}\x{2B00}-\x{2BFF}\x{2300}-\x{23FF}\x{FE0F}\x{200D}\x{20E3}]/u', '', $text);
+        $parts = array_values(array_filter(array_map(
+            fn ($p) => trim(preg_replace('/[ \t]{2,}/', ' ', $p)),
+            preg_split('/\R\s*\R/u', trim($text))
+        ), fn ($p) => $p !== ''));
+
+        if (count($parts) > 4) {
+            $parts = [...array_slice($parts, 0, 3), implode("\n\n", array_slice($parts, 3))];
+        }
+
+        return $parts;
+    }
+
+    /** Temps de frappe d'un message (secondes), comme une personne : plus long pour un long message. */
+    public static function typingDelay(string $part): float
+    {
+        $cps = (float) config('whatsapp.typing_cps');
+        if ($cps <= 0) {
+            return 0;
+        }
+
+        return max((float) config('whatsapp.typing_min'), min((float) config('whatsapp.typing_max'), mb_strlen($part) / $cps));
+    }
+
     public static function isSilence(string $text): bool
     {
         return str_contains(strtoupper($text), self::SILENCE);
     }
 
     /** Réponse à envoyer, ou null si l'IA n'a rien à dire (refus, réponse vide). */
-    public function reply(WhatsAppConversation $conversation): ?string
+    public function reply(WhatsAppConversation $conversation, ?string $note = null): ?string
     {
         $messages = $this->messages($conversation);
+        // consigne interne (relance du soir) : ajoutée comme dernier tour, invisible pour le client
+        if ($note !== null && $messages !== []) {
+            $note = '[Note interne, le client ne la voit pas] '.$note;
+            if (end($messages)['role'] === 'user') {
+                $messages[count($messages) - 1]['content'] .= "\n\n".$note;
+            } else {
+                $messages[] = ['role' => 'user', 'content' => $note];
+            }
+        }
         if ($messages === [] || end($messages)['role'] !== 'user') {
             return null;
         }
@@ -119,7 +181,7 @@ class Assistant
             $text = $row->author === 'humain' ? '[Réponse écrite par le propriétaire] '.$row->body : $row->body;
             // messages consécutifs du même côté : regroupés en un seul tour
             if ($messages !== [] && end($messages)['role'] === $role) {
-                $messages[count($messages) - 1]['content'] .= "\n".$text;
+                $messages[count($messages) - 1]['content'] .= "\n\n".$text;
             } else {
                 $messages[] = ['role' => $role, 'content' => $text];
             }
@@ -137,6 +199,7 @@ class Assistant
         return strtr(file_get_contents(resource_path('whatsapp/assistant.md')), [
             '{{register_url}}' => config('whatsapp.signup_url') ?: route('register'),
             '{{annual_offer}}' => \App\Support\AnnualOffer::prompt(),
+            '{{flash_offer}}' => \App\Support\FlashOffer::prompt(),
             '{{activities}}' => collect(config('fidelite.activities'))->map(fn ($label, $code) => "$code ($label)")->implode(', '),
         ]);
     }

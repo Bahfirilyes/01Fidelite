@@ -10,11 +10,11 @@ class WhatsAppConversation extends Model
 {
     protected $table = 'whatsapp_conversations';
 
-    protected $fillable = ['wa_id', 'name', 'shop_id', 'bot_paused_until', 'last_inbound_at'];
+    protected $fillable = ['wa_id', 'name', 'shop_id', 'bot_paused_until', 'last_inbound_at', 'followed_up_at'];
 
     protected function casts(): array
     {
-        return ['bot_paused_until' => 'datetime', 'last_inbound_at' => 'datetime'];
+        return ['bot_paused_until' => 'datetime', 'last_inbound_at' => 'datetime', 'followed_up_at' => 'datetime'];
     }
 
     public function messages(): HasMany

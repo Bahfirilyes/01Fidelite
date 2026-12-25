@@ -31,6 +31,7 @@ class AccountController extends Controller
             'login_url' => route('login'),
             // offre spéciale en cours (bouton « appliquer l'offre » dans l'admin central), ou null
             'annual_offer' => \App\Support\AnnualOffer::summary(),
+            'flash_offer' => \App\Support\FlashOffer::summary(),
             // champs propres au produit dans le formulaire de création
             'create_fields' => [
                 ['key' => 'activity', 'label' => 'Activité', 'type' => 'select', 'options' => config('fidelite.activities'), 'required' => false],
@@ -137,14 +138,27 @@ class AccountController extends Controller
     }
 
     /** Offre spéciale payée : passe sur la formule de l'offre pour 12 mois de plus (depuis l'échéance si elle n'est pas passée). */
-    public function applyOffer(Shop $shop)
+    public function applyOffer(Request $request, Shop $shop)
     {
-        $offer = \App\Support\AnnualOffer::summary();
-        abort_unless($offer, 422, 'Aucune offre spéciale en cours.');
+        $flash = $request->input('type') === 'flash';
+        if ($flash) {
+            // offre limitée : seulement s'il reste une place ; la place est prise à l'application
+            abort_unless(\App\Support\FlashOffer::active(), 422, 'Plus de place pour l\'offre limitée, ou offre terminée.');
+            $offer = \App\Support\FlashOffer::summary();
+        } else {
+            $offer = \App\Support\AnnualOffer::summary();
+            abort_unless($offer, 422, 'Aucune offre spéciale en cours.');
+        }
 
         // échéance future d'une formule payée : on prolonge ; essai, formule gratuite ou expiré : à partir d'aujourd'hui
         $from = $shop->plan === $offer['plan'] && $shop->expires_at?->isFuture() && ! $this->onTrial($shop) ? $shop->expires_at->copy() : now();
         $shop->forceFill(['plan' => $offer['plan'], 'expires_at' => $from->addMonths(12)->toDateString(), 'is_active' => true, 'last_reminder' => null])->save();
+        if ($flash) {
+            \App\Support\FlashOffer::take();
+            $left = \App\Support\FlashOffer::left();
+
+            return ['account' => $this->present($shop->fresh('owner')), 'message' => "Offre limitée appliquée : « {$shop->name} » en {$offer['plan_name']} jusqu'au {$shop->expires_at->format('d/m/Y')} ({$offer['price']} DA). Places restantes : {$left}."];
+        }
 
         return ['account' => $this->present($shop->fresh('owner')), 'message' => "Offre appliquée : « {$shop->name} » en {$offer['plan_name']} jusqu'au {$shop->expires_at->format('d/m/Y')} ({$offer['price']} DA)."];
     }
