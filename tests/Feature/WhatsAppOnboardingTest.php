@@ -154,4 +154,31 @@ class WhatsAppOnboardingTest extends TestCase
         $this->assertSame(5.0, Assistant::typingDelay(str_repeat('a', 50)));
         $this->assertSame(12.0, Assistant::typingDelay(str_repeat('a', 500)));
     }
+
+    public function test_client_deja_inscrit_sur_le_site_pas_de_doublon(): void
+    {
+        $shop = app(\App\Services\ShopFactory::class)->create(['shop' => 'Coiffeur', 'name' => 'Amine', 'email' => 'amine@ex.dz', 'password' => 'motdepasse1', 'whatsapp' => '0555 00 01 11']);
+        $conversation = WhatsAppConversation::create(['wa_id' => '213555000111', 'name' => 'Amine']);
+        $this->assertSame($shop->id, Onboarding::shopFor($conversation)?->id);
+
+        // l'IA se trompe et demande une carte : aucun doublon, lien vers la connexion normale
+        $this->botSays("Ouvrez : {{lien}}\n[[CARTE: Coiffeur | coiffeur]]");
+        $this->assertSame(1, Shop::count());
+        $this->assertStringContainsString(route('login'), $this->sentText());
+        $this->assertStringNotContainsString('bienvenue', $this->sentText());
+    }
+
+    public function test_fiche_client_envoyee_a_l_ia(): void
+    {
+        config(['whatsapp.ai' => 'gemini', 'whatsapp.gemini_key' => 'k']);
+        app(\App\Services\ShopFactory::class)->create(['shop' => 'Coiffeur', 'name' => 'Amine', 'email' => 'amine@ex.dz', 'password' => 'motdepasse1', 'whatsapp' => '0555000111']);
+        $conversation = WhatsAppConversation::create(['wa_id' => '213555000111']);
+        $conversation->messages()->create(['wamid' => 'w1', 'direction' => 'in', 'author' => 'client', 'body' => 'كم السعر']);
+        Http::fake(['generativelanguage.googleapis.com/*' => Http::response(['candidates' => [['content' => ['parts' => [['text' => 'ok']]]]]])]);
+
+        app(Assistant::class)->reply($conversation);
+        Http::assertSent(fn ($r) => str_contains($r->url(), 'generativelanguage')
+            && str_contains($r['systemInstruction']['parts'][0]['text'], '**Il a déjà une carte** : « Coiffeur »')
+            && str_contains($r['systemInstruction']['parts'][0]['text'], '0 client(s)'));
+    }
 }

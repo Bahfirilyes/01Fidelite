@@ -52,6 +52,23 @@ class Onboarding
         return substr(hash_hmac('sha256', (string) $user->password, (string) config('app.key')), 0, 12);
     }
 
+    /**
+     * Commerce de ce client : la carte créée par le robot, sinon un commerce inscrit sur le site avec ce numéro WhatsApp.
+     * Le second sert seulement à informer le robot et à éviter un doublon : jamais de lien de connexion directe pour lui
+     * (le numéro d'un compte du site est saisi librement par le commerçant).
+     */
+    public static function shopFor(WhatsAppConversation $conversation): ?Shop
+    {
+        if ($conversation->shop) {
+            return $conversation->shop;
+        }
+        if (Cloud::isUserId($conversation->wa_id) || ! ($phone = \App\Support\WhatsApp::normalize($conversation->wa_id))) {
+            return null;
+        }
+
+        return Shop::where('whatsapp', $phone)->latest('id')->first();
+    }
+
     /** Applique la réponse de l'IA : crée la carte si demandé, remplace {{lien}}, retire les balises. */
     public function apply(WhatsAppConversation $conversation, string $text): string
     {
@@ -59,6 +76,14 @@ class Onboarding
         $text = trim(preg_replace(self::MARKER, '', $text));
 
         $shop = $conversation->shop;
+        // compte déjà inscrit sur le site avec ce numéro : pas de doublon, il se connecte normalement
+        if (! $shop && self::shopFor($conversation)) {
+            if ($wantsCard) {
+                Log::info('WhatsApp : carte déjà inscrite sur le site, pas de doublon', ['conversation' => $conversation->id]);
+            }
+
+            return str_replace('{{lien}}', route('login'), $text);
+        }
         if (! $shop && $wantsCard) {
             $shop = $this->create($conversation, $m[1], strtolower($m[2]));
         }

@@ -106,7 +106,7 @@ class Assistant
             // Google refuse ce serveur en IPv6 (page 403 générique), comme pour Google Wallet
             ->withOptions(['force_ip_resolve' => 'v4'])
             ->post(sprintf('https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent', config('whatsapp.gemini_model')), [
-                'systemInstruction' => ['parts' => [['text' => $this->systemPrompt()]]],
+                'systemInstruction' => ['parts' => [['text' => $this->systemPrompt()."\n\n".$this->clientContext($conversation)]]],
                 'contents' => array_map(fn ($m) => [
                     'role' => $m['role'] === 'assistant' ? 'model' : 'user',
                     'parts' => [['text' => $m['content']]],
@@ -146,6 +146,7 @@ class Assistant
             maxTokens: 8000,
             system: [
                 ['type' => 'text', 'text' => $this->systemPrompt(), 'cacheControl' => ['type' => 'ephemeral']],
+                ['type' => 'text', 'text' => $this->clientContext($conversation)],
             ],
             messages: $messages,
             outputConfig: ['effort' => config('whatsapp.effort')],
@@ -192,6 +193,28 @@ class Assistant
         }
 
         return $messages;
+    }
+
+    /** Fiche du client pour le robot : a-t-il déjà une carte, laquelle, avec combien de clients. */
+    private function clientContext(WhatsAppConversation $conversation): string
+    {
+        $shop = Onboarding::shopFor($conversation);
+        if (! $shop) {
+            return "## Ce client\n\nAucune carte à son numéro pour l'instant : tu peux lui proposer de la créer.";
+        }
+
+        $customers = $shop->customers()->count();
+        $plan = $shop->planName();
+        $until = $shop->expires_at ? ' jusqu\'au '.$shop->expires_at->format('d/m/Y') : '';
+        $source = $conversation->shop_id ? 'créée par toi dans cette conversation' : 'créée par le commerçant lui-même sur le site';
+
+        return "## Ce client\n\n"
+            ."**Il a déjà une carte** : « {$shop->name} », {$source}, formule {$plan}{$until}, {$customers} client(s) inscrit(s).\n"
+            ."- Ne lui propose jamais de créer une carte et n'écris jamais la ligne [[CARTE: …]] : il en a déjà une.\n"
+            ."- Aide-le à s'en servir : il se connecte sur ".route('login')." (e-mail ou numéro WhatsApp, et son mot de passe), "
+            ."puis menu « Affiche QR code » pour imprimer son affiche QR (A4, A5 ou A6) et la poser à la caisse. "
+            .($customers === 0 ? "Il n'a encore aucun client : le plus utile est de l'aider à poser l'affiche et à inscrire ses premiers clients.\n" : "\n")
+            .'- Mot de passe oublié : dis-lui que l\'équipe le lui renvoie ici très vite.';
     }
 
     private function systemPrompt(): string
