@@ -9,6 +9,8 @@ return [
     'enabled' => (bool) env('WHATSAPP_BOT_ENABLED', false),
     // interrupteur de l'admin central (réglage en base « whatsapp_paused ») : true = le robot ne répond plus
     'paused' => false,
+    // robot rallumé : il répond aux messages restés sans réponse depuis moins de N heures (24 h max chez WhatsApp)
+    'catch_up_hours' => (float) env('WHATSAPP_CATCH_UP_HOURS', 23.5),
 
     // Meta : application développeur et numéro
     'verify_token' => env('WHATSAPP_VERIFY_TOKEN'),       // choisi par nous, recopié dans Meta (Webhook)

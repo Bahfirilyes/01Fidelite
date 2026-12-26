@@ -20,7 +20,8 @@ class ReplyToWhatsApp
 {
     use Dispatchable;
 
-    public function __construct(public int $messageId) {}
+    /** @param string|null $note consigne interne au robot (ex. : le client attend depuis longtemps) */
+    public function __construct(public int $messageId, public ?string $note = null) {}
 
     public function handle(Assistant $assistant, Cloud $cloud, Outbox $outbox): void
     {
@@ -48,7 +49,7 @@ class ReplyToWhatsApp
 
             try {
                 $started = microtime(true);
-                $text = $assistant->reply($conversation);
+                $text = $assistant->reply($conversation, $this->note);
                 // message qui ne concerne pas 01Fidélité (perso, autre produit…) : le robot se tait,
                 // et le message reste « non lu » sur le téléphone du propriétaire
                 if ($text === null || Assistant::isSilence($text)) {

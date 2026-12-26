@@ -3,10 +3,12 @@
 namespace App\Http\Controllers\AdminApi;
 
 use App\Http\Controllers\Controller;
+use App\Console\Commands\WhatsAppCatchUp;
 use App\Models\WhatsAppConversation;
 use App\Support\FlashOffer;
 use App\Support\Settings;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 
 /** API d'administration : couper ou rallumer le robot WhatsApp (le propriétaire répond alors lui-même). */
 class WhatsAppController extends Controller
@@ -23,17 +25,31 @@ class WhatsAppController extends Controller
                 'last_run' => \Illuminate\Support\Facades\Cache::get('whatsapp.follow_up.last_run'),
             ],
             'flash_offer' => FlashOffer::summary(),
+            'unanswered' => WhatsAppCatchUp::pending()->count(),
         ];
     }
 
     public function update(Request $request)
     {
-        $paused = $request->validate(['paused' => ['required', 'boolean']])['paused'];
-        Settings::put(['whatsapp_paused' => (bool) $paused]);
+        $paused = (bool) $request->validate(['paused' => ['required', 'boolean']])['paused'];
+        $wasPaused = (bool) config('whatsapp.paused');
+        Settings::put(['whatsapp_paused' => $paused]);
 
-        return [
-            'message' => $paused ? 'Robot WhatsApp coupé : vous répondez vous-même.' : 'Robot WhatsApp rallumé : il répond aux nouveaux messages.',
-        ] + $this->show();
+        if ($paused) {
+            $message = 'Robot WhatsApp coupé : vous répondez vous-même.';
+        } elseif (! $wasPaused) {
+            $message = 'Robot WhatsApp déjà allumé.';
+        } else {
+            // rattrapage lancé par la tâche cron dans la minute (le robot prend son temps pour chaque réponse)
+            $pending = WhatsAppCatchUp::pending()->count();
+            if ($pending > 0) {
+                Cache::put(WhatsAppCatchUp::FLAG, true, now()->addHour());
+            }
+            $message = 'Robot WhatsApp rallumé : il répond aux nouveaux messages'
+                .($pending > 0 ? " et, dans la minute, aux $pending conversation(s) restée(s) sans réponse." : '. Aucun message en attente.');
+        }
+
+        return ['message' => $message] + $this->show();
     }
 
     /** Offre limitée (1 an de Pro à prix réduit pour les N premiers) : la régler, ou l'arrêter avec stop=1. */

@@ -15,3 +15,6 @@ Illuminate\Support\Facades\Schedule::command('fidelite:push-auto')->dailyAt(spri
 
 // Relance du soir des prospects WhatsApp (fenêtre gratuite de 24 h)
 Illuminate\Support\Facades\Schedule::command('whatsapp:follow-up')->dailyAt(config('whatsapp.follow_up.at', '20:15'))->withoutOverlapping(60);
+
+// Robot rallumé depuis l'admin : réponse aux messages restés sans réponse (ne fait rien si rien n'est demandé)
+Illuminate\Support\Facades\Schedule::command('whatsapp:catch-up')->everyMinute()->withoutOverlapping(30)->runInBackground();
