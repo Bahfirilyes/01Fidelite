@@ -80,6 +80,7 @@ class WebhookController extends Controller
                 'direction' => 'in',
                 'author' => 'client',
                 'type' => mb_substr($type, 0, 20),
+                'media_id' => in_array($type, ['image', 'sticker'], true) ? Arr::get($msg, "$type.id") : null,
                 'body' => $this->bodyOf($msg),
             ]);
 

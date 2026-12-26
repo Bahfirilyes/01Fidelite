@@ -57,6 +57,28 @@ class Cloud
         ]);
     }
 
+    /**
+     * Télécharge un média reçu (photo du client) : Meta donne d'abord une adresse temporaire, puis le fichier.
+     * Renvoie ['mime' => …, 'bytes' => …].
+     */
+    public function downloadMedia(string $mediaId, int $maxBytes): array
+    {
+        $info = $this->request()->get(sprintf('https://graph.facebook.com/%s/%s', config('whatsapp.graph_version'), $mediaId));
+        if ($info->failed() || ! $info->json('url')) {
+            throw new RuntimeException('WhatsApp : média introuvable ('.$info->status().')');
+        }
+        if ((int) $info->json('file_size') > $maxBytes) {
+            throw new RuntimeException('WhatsApp : média trop lourd ('.$info->json('file_size').' octets)');
+        }
+
+        $file = $this->request()->timeout(30)->get((string) $info->json('url'));
+        if ($file->failed() || strlen($file->body()) > $maxBytes) {
+            throw new RuntimeException('WhatsApp : téléchargement du média refusé ('.$file->status().')');
+        }
+
+        return ['mime' => (string) ($info->json('mime_type') ?: $file->header('Content-Type')), 'bytes' => $file->body()];
+    }
+
     /** Destinataire : « to » pour un numéro, « recipient » pour l'identifiant Meta d'un client sans numéro (« DZ.123… »). */
     public static function recipient(string $to): array
     {

@@ -11,7 +11,7 @@ class WhatsAppMessage extends Model
 
     protected $table = 'whatsapp_messages';
 
-    protected $fillable = ['conversation_id', 'wamid', 'direction', 'author', 'type', 'body'];
+    protected $fillable = ['conversation_id', 'wamid', 'direction', 'author', 'type', 'media_id', 'body'];
 
     protected function casts(): array
     {

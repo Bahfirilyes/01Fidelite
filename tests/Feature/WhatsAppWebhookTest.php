@@ -231,4 +231,61 @@ class WhatsAppWebhookTest extends TestCase
         \Illuminate\Support\Facades\Log::shouldHaveReceived('warning')->withArgs(fn ($m, $ctx) => str_contains($m, 'sans numéro')
             && $ctx['contenu']['messages'][0]['text']['body'] === '[6 caractères]');
     }
+
+    public function test_photo_du_client_enregistree_avec_son_media(): void
+    {
+        Bus::fake();
+        $this->webhook($this->payload('messages', [
+            'contacts' => [['profile' => ['name' => 'Sofiane'], 'wa_id' => '213555000111']],
+            'messages' => [['from' => '213555000111', 'id' => 'wamid.img', 'type' => 'image',
+                'image' => ['id' => 'media-42', 'mime_type' => 'image/jpeg', 'caption' => 'mon logo']]],
+        ]))->assertOk();
+
+        $this->assertDatabaseHas('whatsapp_messages', ['wamid' => 'wamid.img', 'type' => 'image', 'media_id' => 'media-42', 'body' => "[Photo]\nmon logo"]);
+    }
+
+    public function test_photo_montree_a_gemini(): void
+    {
+        \Illuminate\Support\Facades\Storage::fake('local');
+        config(['whatsapp.ai' => 'gemini', 'whatsapp.gemini_key' => 'gkey', 'whatsapp.gemini_model' => 'gemini-test']);
+        Http::fake([
+            'generativelanguage.googleapis.com/*' => Http::response(['candidates' => [['content' => ['role' => 'model', 'parts' => [['text' => 'Joli logo, Café des Amis.']]]]]]),
+            'graph.facebook.com/*/media-42' => Http::response(['url' => 'https://lookaside.fbsbx.com/whatsapp/media-42', 'mime_type' => 'image/jpeg', 'file_size' => 9]),
+            'lookaside.fbsbx.com/*' => Http::response('JPEGBYTES', 200, ['Content-Type' => 'image/jpeg']),
+            'graph.facebook.com/*' => Http::response(['messages' => [['id' => 'wamid.out']]]),
+        ]);
+
+        $conversation = WhatsAppConversation::create(['wa_id' => '213555000111']);
+        $conversation->messages()->create(['wamid' => 'a', 'direction' => 'in', 'author' => 'client', 'body' => 'je veux la carte']);
+        $conversation->messages()->create(['wamid' => 'b', 'direction' => 'out', 'author' => 'bot', 'body' => 'Le nom de votre commerce ?']);
+        $last = $conversation->messages()->create(['wamid' => 'c', 'direction' => 'in', 'author' => 'client', 'type' => 'image', 'media_id' => 'media-42', 'body' => '[Photo]']);
+
+        ReplyToWhatsApp::dispatchSync($last->id);
+
+        Http::assertSent(fn ($r) => str_contains($r->url(), 'generativelanguage')
+            && ($r['contents'][2]['parts'][0]['inline_data'] ?? null) === ['mime_type' => 'image/jpeg', 'data' => base64_encode('JPEGBYTES')]
+            && $r['contents'][2]['parts'][1]['text'] === '[Photo]');
+        \Illuminate\Support\Facades\Storage::disk('local')->assertExists('whatsapp-media/'.$last->id.'.jpg');
+        $this->assertDatabaseHas('whatsapp_messages', ['author' => 'bot', 'body' => 'Joli logo, Café des Amis.']);
+    }
+
+    public function test_photo_introuvable_le_robot_est_prevenu(): void
+    {
+        \Illuminate\Support\Facades\Storage::fake('local');
+        config(['whatsapp.ai' => 'gemini', 'whatsapp.gemini_key' => 'gkey', 'whatsapp.gemini_model' => 'gemini-test']);
+        Http::fake([
+            'generativelanguage.googleapis.com/*' => Http::response(['candidates' => [['content' => ['role' => 'model', 'parts' => [['text' => 'Que montre la photo ?']]]]]]),
+            'graph.facebook.com/*/media-404' => Http::response(['error' => ['message' => 'not found']], 404),
+            'graph.facebook.com/*' => Http::response(['messages' => [['id' => 'wamid.out']]]),
+        ]);
+
+        $conversation = WhatsAppConversation::create(['wa_id' => '213555000111']);
+        $last = $conversation->messages()->create(['wamid' => 'c', 'direction' => 'in', 'author' => 'client', 'type' => 'image', 'media_id' => 'media-404', 'body' => '[Photo]']);
+
+        ReplyToWhatsApp::dispatchSync($last->id);
+
+        Http::assertSent(fn ($r) => str_contains($r->url(), 'generativelanguage')
+            && count($r['contents'][0]['parts']) === 1
+            && $r['contents'][0]['parts'][0]['text'] === '[Photo que tu ne peux pas afficher]');
+    }
 }

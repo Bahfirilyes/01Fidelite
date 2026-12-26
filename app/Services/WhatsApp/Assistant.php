@@ -97,7 +97,7 @@ class Assistant
             if (end($messages)['role'] === 'user') {
                 $messages[count($messages) - 1]['content'] .= "\n\n".$note;
             } else {
-                $messages[] = ['role' => 'user', 'content' => $note];
+                $messages[] = ['role' => 'user', 'content' => $note, 'images' => []];
             }
         }
         if ($messages === [] || end($messages)['role'] !== 'user') {
@@ -122,7 +122,10 @@ class Assistant
                 'systemInstruction' => ['parts' => [['text' => $this->systemPrompt()."\n\n".$this->clientContext($conversation)]]],
                 'contents' => array_map(fn ($m) => [
                     'role' => $m['role'] === 'assistant' ? 'model' : 'user',
-                    'parts' => [['text' => $m['content']]],
+                    'parts' => [
+                        ...array_map(fn ($img) => ['inline_data' => ['mime_type' => $img['mime'], 'data' => $img['data']]], $m['images'] ?? []),
+                        ['text' => $m['content']],
+                    ],
                 ], $messages),
                 'generationConfig' => [
                     'maxOutputTokens' => 4096,
@@ -161,7 +164,13 @@ class Assistant
                 ['type' => 'text', 'text' => $this->systemPrompt(), 'cacheControl' => ['type' => 'ephemeral']],
                 ['type' => 'text', 'text' => $this->clientContext($conversation)],
             ],
-            messages: $messages,
+            messages: array_map(fn ($m) => [
+                'role' => $m['role'],
+                'content' => empty($m['images']) ? $m['content'] : [
+                    ...array_map(fn ($img) => ['type' => 'image', 'source' => ['type' => 'base64', 'mediaType' => $img['mime'], 'data' => $img['data']]], $m['images']),
+                    ['type' => 'text', 'text' => $m['content']],
+                ],
+            ], $messages),
             outputConfig: ['effort' => config('whatsapp.effort')],
             fallbacks: 'default',
             betas: ['server-side-fallback-2026-07-01'],
@@ -189,15 +198,26 @@ class Assistant
         $rows = $conversation->messages()->whereNotNull('body')
             ->orderByDesc('id')->limit((int) config('whatsapp.history'))->get()->reverse();
 
+        // seules les dernières photos du client sont jointes (les plus anciennes restent « [Photo] »)
+        $withImage = $rows->filter(fn ($row) => $row->direction === 'in' && $row->media_id)
+            ->take(-max(0, (int) config('whatsapp.images', 3)))->pluck('id')->all();
+
         $messages = [];
         foreach ($rows as $row) {
             $role = $row->direction === 'in' ? 'user' : 'assistant';
             $text = $row->author === 'humain' ? '[Réponse écrite par le propriétaire] '.$row->body : $row->body;
+            $image = in_array($row->id, $withImage, true) ? app(Media::class)->image($row) : null;
+            if ($row->media_id && ! $image) {
+                $text = str_replace('[Photo]', '[Photo que tu ne peux pas afficher]', $text);
+            }
             // messages consécutifs du même côté : regroupés en un seul tour
             if ($messages !== [] && end($messages)['role'] === $role) {
                 $messages[count($messages) - 1]['content'] .= "\n\n".$text;
             } else {
-                $messages[] = ['role' => $role, 'content' => $text];
+                $messages[] = ['role' => $role, 'content' => $text, 'images' => []];
+            }
+            if ($image) {
+                $messages[count($messages) - 1]['images'][] = $image;
             }
         }
         // la conversation envoyée à l'API doit commencer par le client
