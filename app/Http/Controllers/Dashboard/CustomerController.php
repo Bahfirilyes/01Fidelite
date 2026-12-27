@@ -103,6 +103,7 @@ class CustomerController extends Controller
     {
         $shop = $request->attributes->get('shop');
         abort_unless($customer->shop_id === $shop->id, 404);
+        abort_if($shop->isLocked(), 403, 'Votre essai ou votre abonnement est terminé : renouvelez-le pour continuer à donner des tampons.');
 
         return $customer->setRelation('shop', $shop);
     }

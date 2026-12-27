@@ -70,6 +70,8 @@
             @isset($shop)
                 @if (! $shop->is_active)
                     <div class="mb-6 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"><b>Compte suspendu.</b> Vos clients ne peuvent plus utiliser leur carte. Contactez {{ config('fidelite.vendor_name') }}.</div>
+                @elseif ($shop->isLocked())
+                    <div class="mb-6 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"><b>{{ $shop->paidOnce() ? 'Abonnement' : 'Essai gratuit' }} terminé le {{ $shop->expires_at->format('d/m/Y') }}.</b> Vos clients ne peuvent plus utiliser leur carte et vous ne pouvez plus donner de tampons. Tout est conservé : activez l'Essentiel ({{ number_format(config('fidelite.plans.essentiel.price'), 0, ',', ' ') }} DA/an) ou le Pro ({{ number_format(config('fidelite.plans.pro.price'), 0, ',', ' ') }} DA/an) pour tout retrouver. @include('partials.renew-link')</div>
                 @elseif ($shop->isExpired() && $shop->plan !== config('fidelite.fallback_plan'))
                     <div class="mb-6 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900"><b>Abonnement expiré le {{ $shop->expires_at->format('d/m/Y') }}.</b> Vous êtes passé en formule {{ $shop->planName() }} : les cartes restent valables, mais les nouvelles inscriptions sont limitées. @include('partials.renew-link')</div>
                 @elseif ($shop->expiresSoon())

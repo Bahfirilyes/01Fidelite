@@ -56,7 +56,7 @@ class AccountController extends Controller
             ],
             // réglages propres au produit (en plus des réglages communs)
             'setting_fields' => [
-                ['key' => 'fallback_plan', 'label' => 'Formule après l\'échéance', 'type' => 'select', 'options' => collect(config('fidelite.plans'))->map->name->all(), 'hint' => 'Le commerce n\'est pas coupé : il passe sur cette formule, les cartes restent valables.'],
+                ['key' => 'fallback_plan', 'label' => 'Formule après l\'échéance', 'type' => 'select', 'options' => collect(config('fidelite.plans'))->map->name->all(), 'hint' => 'Seulement pour les commerces inscrits avant le 27/12/2026. Les autres sont bloqués à l\'échéance jusqu\'au paiement.'],
                 ['key' => 'absent_days', 'label' => 'Client « absent » après (jours)', 'type' => 'number', 'min' => 3, 'max' => 180],
             ],
         ];
@@ -255,7 +255,7 @@ class AccountController extends Controller
             'days_left' => $s->daysLeft(),
             'is_active' => $s->is_active,
             'status' => $status,
-            'expired_note' => $status === 'expired' ? 'passé en formule '.$s->planName() : null,
+            'expired_note' => $status === 'expired' ? ($s->isLocked() ? 'cartes bloquées jusqu\'au paiement' : 'passé en formule '.$s->planName()) : null,
             'public_url' => $s->publicUrl(),
             'metrics' => [
                 ['label' => 'Clients', 'value' => $s->customers_count ?? $s->customers()->count()],

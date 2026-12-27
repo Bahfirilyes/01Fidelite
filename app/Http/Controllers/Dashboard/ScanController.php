@@ -53,6 +53,7 @@ class ScanController extends Controller
     private function find(Request $request, string $token): Customer
     {
         $shop = $request->attributes->get('shop');
+        abort_if($shop->isLocked(), 403, 'Votre essai ou votre abonnement est terminé : renouvelez-le pour continuer à donner des tampons.');
         abort_unless($shop->acceptsScan(), 403, 'Le scan est désactivé : activez-le dans « Ma carte de fidélité ».');
 
         return $shop->customers()->where('token', $token)->firstOrFail()->setRelation('shop', $shop);

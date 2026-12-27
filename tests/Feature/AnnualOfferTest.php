@@ -16,7 +16,7 @@ class AnnualOfferTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        config(['services.admin_api.token' => 'jeton-admin', 'fidelite.annual_offer.until' => '2027-01-31']);
+        config(['services.admin_api.token' => 'jeton-admin', 'fidelite.annual_offer.until' => '2027-01-31', 'fidelite.annual_offer.price' => 12000, 'fidelite.annual_offer.regular' => 20000]);
     }
 
     private function shop(array $data = []): Shop

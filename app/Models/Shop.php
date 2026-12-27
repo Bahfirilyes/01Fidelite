@@ -40,6 +40,7 @@ class Shop extends Model
             'latitude' => 'float',
             'longitude' => 'float',
             'is_active' => 'boolean',
+            'free_fallback' => 'boolean',
             'expires_at' => 'date',
             'stamps_required' => 'integer',
             'point_step' => 'integer',
@@ -88,10 +89,26 @@ class Shop extends Model
         return $this->hasMany(StampEvent::class);
     }
 
-    /** La carte client est-elle utilisable ? (suspendu = non ; expiré = oui, en formule gratuite) */
+    /** La carte client est-elle utilisable ? (suspendu ou essai/abonnement terminé sans formule gratuite = non) */
     public function isOnline(): bool
     {
-        return $this->is_active;
+        return $this->is_active && ! $this->isLocked();
+    }
+
+    /** Au moins une échéance au-delà de l'essai d'inscription (formule payée un jour). */
+    public function paidOnce(): bool
+    {
+        return $this->expires_at !== null && $this->created_at !== null
+            && $this->expires_at->gt($this->created_at->copy()->addDays((int) config('fidelite.trial_days') + 1));
+    }
+
+    /**
+     * Échéance passée et pas de formule gratuite pour ce commerce (inscrit après sa suppression) :
+     * les cartes sont bloquées jusqu'au paiement. Les clients et leurs tampons sont conservés.
+     */
+    public function isLocked(): bool
+    {
+        return $this->isExpired() && ! $this->free_fallback;
     }
 
     /** Jours restants avant l'échéance (0 = dernier jour, négatif = expiré, null = sans limite). */
@@ -114,12 +131,12 @@ class Shop extends Model
 
     /* ---------- Formule ---------- */
 
-    /** Formule réellement appliquée : la formule gratuite après l'échéance. */
+    /** Formule réellement appliquée : la formule gratuite après l'échéance (anciens inscrits seulement). */
     public function activePlan(): string
     {
         $plans = config('fidelite.plans');
         $fallback = config('fidelite.fallback_plan', 'gratuit');
-        $plan = $this->isExpired() ? $fallback : $this->plan;
+        $plan = $this->isExpired() && $this->free_fallback ? $fallback : $this->plan;
 
         return isset($plans[$plan]) ? $plan : array_key_first($plans);
     }

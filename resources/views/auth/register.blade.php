@@ -2,7 +2,7 @@
 @section('title', 'Créer un compte')
 @section('content')
     <h2 class="text-3xl font-extrabold text-navy">Créer votre carte de fidélité</h2>
-    <p class="mt-2 text-muted">{{ config('fidelite.trial_days') }} jours de formule Pro offerts, puis formule gratuite si vous ne continuez pas. Sans engagement.</p>
+    <p class="mt-2 text-muted">{{ config('fidelite.trial_days') }} jours de formule Pro offerts. Ensuite : Essentiel {{ number_format(config('fidelite.plans.essentiel.price'), 0, ',', ' ') }} DA par an ou Pro {{ number_format(config('fidelite.plans.pro.price'), 0, ',', ' ') }} DA par an. Sans engagement.</p>
 
     <form method="post" action="{{ route('register') }}" class="mt-8 grid gap-5">
         @csrf

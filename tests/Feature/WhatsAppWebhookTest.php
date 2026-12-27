@@ -161,7 +161,7 @@ class WhatsAppWebhookTest extends TestCase
 
             return str_contains($r->url(), '/models/gemini-test:generateContent')
                 && $r->header('x-goog-api-key') === ['gkey']
-                && str_contains($r['systemInstruction']['parts'][0]['text'], '2 500 DA')
+                && str_contains($r['systemInstruction']['parts'][0]['text'], '5 900 DA')
                 && str_contains($r['systemInstruction']['parts'][0]['text'], '/register')
                 && $r['generationConfig']['thinkingConfig']['thinkingLevel'] === 'low'
                 && array_column($r['contents'], 'role') === ['user', 'model', 'user']; // commence par le client

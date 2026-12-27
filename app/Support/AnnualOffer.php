@@ -11,7 +11,8 @@ class AnnualOffer
     {
         $until = config('fidelite.annual_offer.until');
 
-        return filled($until) && today()->lte(Carbon::parse($until));
+        return filled($until) && today()->lte(Carbon::parse($until))
+            && (int) config('fidelite.annual_offer.price') < (int) config('fidelite.annual_offer.regular');
     }
 
     public static function until(): ?Carbon

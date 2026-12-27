@@ -82,7 +82,7 @@ class WhatsAppFollowUpTest extends TestCase
     {
         $this->withToken('jeton-admin')->putJson('/api/admin/whatsapp/flash-offer', ['price' => 5000, 'seats' => 2, 'until' => '2027-01-15'])
             ->assertOk()->assertJsonPath('flash_offer.left', 2);
-        $this->assertStringContainsString('5 000 DA au lieu de 20 000 DA', FlashOffer::prompt());
+        $this->assertStringContainsString('5 000 DA au lieu de 5 900 DA', FlashOffer::prompt());
         $this->assertStringContainsString('Il reste exactement 2 place(s)', FlashOffer::prompt());
 
         $shops = collect(range(1, 3))->map(fn ($i) => app(ShopFactory::class)->create(['shop' => "Café $i", 'name' => 'K', 'email' => "k$i@ex.dz", 'password' => 'motdepasse1', 'whatsapp' => '055500011'.$i]));

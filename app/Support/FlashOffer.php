@@ -51,7 +51,7 @@ class FlashOffer
             'plan_name' => config('fidelite.plans.'.self::PLAN.'.name', 'Pro'),
             'months' => self::MONTHS,
             'price' => (int) $o['price'],
-            'regular' => (int) config('fidelite.annual_offer.regular', 20000),
+            'regular' => (int) config('fidelite.plans.pro.price', 5900),
             'seats' => (int) $o['seats'],
             'sold' => (int) ($o['sold'] ?? 0),
             'left' => self::left(),

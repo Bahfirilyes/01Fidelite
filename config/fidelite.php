@@ -18,11 +18,12 @@ return [
      * Offre spéciale annuelle : 1 an de la formule « plan » au prix « price » au lieu de « regular » (DA),
      * jusqu'au « until » inclus. Annoncée par le robot WhatsApp ; un clic dans l'admin central l'applique.
      */
+    // Aucune offre en cours depuis les prix du 27/12/2026 (Pro 5 900 DA/an) : FIDELITE_OFFER_UNTIL vide = pas d'offre.
     'annual_offer' => [
         'plan' => 'pro',
-        'price' => 12000,
-        'regular' => 20000,
-        'until' => env('FIDELITE_OFFER_UNTIL', '2027-01-31'),
+        'price' => 5900,
+        'regular' => 5900,
+        'until' => env('FIDELITE_OFFER_UNTIL'),
     ],
 
     // Types d'activité proposés à l'inscription
@@ -113,6 +114,8 @@ return [
     'plans' => [
         'gratuit' => [
             'name' => 'Gratuit',
+            'price' => 0,
+            // plus proposée depuis le 27/12/2026 : seulement les commerces inscrits avant (shops.free_fallback)
             'tagline' => 'Pour essayer, sans limite de durée.',
             'max_customers' => 30,
             'locales' => ['fr', 'ar'],
@@ -127,6 +130,7 @@ return [
         ],
         'essentiel' => [
             'name' => 'Essentiel',
+            'price' => 3500,     // DA par an
             'tagline' => 'La carte à tampons, en mieux.',
             'max_customers' => 300,
             'locales' => ['fr', 'ar', 'en'],
@@ -141,6 +145,7 @@ return [
         ],
         'pro' => [
             'name' => 'Pro',
+            'price' => 5900,     // DA par an
             'tagline' => 'Des clients qui reviennent.',
             'max_customers' => null,
             'locales' => ['fr', 'ar', 'en'],
@@ -155,7 +160,8 @@ return [
         ],
     ],
 
-    // formule accordée pendant l'essai gratuit, et formule appliquée après l'échéance
+    // formule accordée pendant l'essai gratuit, et formule appliquée après l'échéance aux anciens inscrits
+    // (shops.free_fallback) ; les autres sont bloqués jusqu'au paiement
     'trial_plan' => 'pro',
     'fallback_plan' => 'gratuit',
 
