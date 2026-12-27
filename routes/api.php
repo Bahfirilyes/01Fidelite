@@ -24,6 +24,7 @@ Route::middleware(AdminApiToken::class)->prefix('admin')->group(function () {
     Route::post('/reminders', [SettingsController::class, 'runReminders']);
     Route::get('/whatsapp', [\App\Http\Controllers\AdminApi\WhatsAppController::class, 'show']);
     Route::put('/whatsapp', [\App\Http\Controllers\AdminApi\WhatsAppController::class, 'update']);
+    Route::get('/whatsapp/prospects', [\App\Http\Controllers\AdminApi\WhatsAppController::class, 'prospects']);
     Route::put('/whatsapp/flash-offer', [\App\Http\Controllers\AdminApi\WhatsAppController::class, 'flashOffer']);
 });
 

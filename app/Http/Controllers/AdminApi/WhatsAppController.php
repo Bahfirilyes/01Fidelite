@@ -70,4 +70,31 @@ class WhatsAppController extends Controller
 
         return ['message' => "Offre limitée lancée : 1 an de Pro à {$data['price']} DA pour les {$data['seats']} premiers. Le robot en parle dès maintenant."] + $this->show();
     }
+
+    /**
+     * Contacts du robot (prospects) pour le tableau de prospection de l'admin central.
+     * ?since=ISO : seulement les conversations modifiées depuis (synchronisation incrémentale).
+     */
+    public function prospects(Request $request)
+    {
+        $since = $request->validate(['since' => ['nullable', 'date']])['since'] ?? null;
+
+        return WhatsAppConversation::with('shop:id,name,activity,wilaya,plan')
+            ->when($since, fn ($q) => $q->where('updated_at', '>=', $since))
+            ->orderBy('id')->limit(1000)->get()
+            ->map(function (WhatsAppConversation $c) {
+                $in = $c->messages()->where('direction', 'in');
+
+                return [
+                    'wa_id' => $c->wa_id,
+                    'name' => $c->name,
+                    'first_at' => $c->created_at?->toIso8601String(),
+                    'last_inbound_at' => $c->last_inbound_at?->toIso8601String(),
+                    'messages' => (clone $in)->count(),
+                    'first_message' => \Illuminate\Support\Str::limit((string) (clone $in)->orderBy('id')->value('body'), 200),
+                    'last_message' => \Illuminate\Support\Str::limit((string) (clone $in)->orderByDesc('id')->value('body'), 200),
+                    'shop' => $c->shop ? ['name' => $c->shop->name, 'activity' => config('fidelite.activities')[$c->shop->activity] ?? $c->shop->activity, 'wilaya' => $c->shop->wilaya, 'plan' => $c->shop->plan] : null,
+                ];
+            });
+    }
 }
