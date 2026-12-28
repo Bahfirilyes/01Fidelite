@@ -62,4 +62,13 @@ class PhoneLoginTest extends TestCase
         $shop->customers()->create(['name' => 'Amel', 'locale' => 'ar']);
         $this->get('/dashboard')->assertDontSee('أطلق بطاقة الوفاء في ثلاث خطوات');
     }
+
+    public function test_contacter_pour_le_pro_ouvre_whatsapp(): void
+    {
+        config(['fidelite.vendor_whatsapp' => '213555999888']);
+        $shop = app(ShopFactory::class)->create(['shop' => 'Café Test', 'name' => 'Karim', 'email' => 'karim4@ex.dz', 'password' => 'motdepasse1', 'whatsapp' => '0555123459'])->refresh();
+        $shop->update(['plan' => 'essentiel']);
+        $this->actingAs($shop->owner->refresh())->get('/dashboard/parametres')->assertOk()
+            ->assertSee('https://wa.me/213555999888?text=', false);
+    }
 }

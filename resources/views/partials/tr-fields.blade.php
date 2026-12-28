@@ -13,7 +13,7 @@
                 <label for="{{ $id }}" class="mt-3 w-8 shrink-0 text-xs font-bold uppercase text-muted">{{ $l }}</label>
                 <div class="flex-1">
                     @if (! empty($textarea))
-                        <textarea class="input" id="{{ $id }}" name="{{ $field }}[{{ $l }}]" rows="2" maxlength="{{ $max ?? 300 }}" dir="{{ $l === 'ar' ? 'rtl' : 'ltr' }}">{{ old("$field.$l", $values[$l] ?? '') }}</textarea>
+                        <textarea class="input min-h-16 [field-sizing:content]" id="{{ $id }}" name="{{ $field }}[{{ $l }}]" rows="2" maxlength="{{ $max ?? 300 }}" dir="{{ $l === 'ar' ? 'rtl' : 'ltr' }}">{{ old("$field.$l", $values[$l] ?? '') }}</textarea>
                     @else
                         <input class="input" id="{{ $id }}" name="{{ $field }}[{{ $l }}]" value="{{ old("$field.$l", $values[$l] ?? '') }}" maxlength="{{ $max ?? 120 }}" dir="{{ $l === 'ar' ? 'rtl' : 'ltr' }}" @if(! empty($required) && $l === $shop->default_locale) required @endif>
                     @endif

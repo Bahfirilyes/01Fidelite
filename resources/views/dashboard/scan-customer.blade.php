@@ -12,7 +12,7 @@
             <p class="mt-2 text-sm text-muted">{{ $ready ? __('Seuil atteint') : __('Encore :a DA d\'achats avant le cadeau', ['a' => number_format($customer->amountLeft(), 0, ',', "\u{00A0}")]) }} · {{ number_format($shop->point_step, 0, ',', "\u{00A0}") }} {{ __('DA') }} = {{ $shop->point_value }} {{ __('pts') }}</p>
             <p class="mt-2 text-sm text-muted">{{ __('Dernier achat :') }} {{ $customer->last_stamp_at?->format("d/m/Y\u{00A0}H:i") ?? __('aucun') }} · {{ __(':a DA d\'achats', ['a' => number_format($customer->total_spent, 0, ',', "\u{00A0}")]) }} · {{ __(':n cadeau(x) reçu(s)', ['n' => $customer->rewards_redeemed]) }}</p>
         @else
-            <p class="mt-4 text-5xl font-extrabold {{ $ready ? 'text-amber-600' : 'text-brand' }}">{{ $customer->stamps }}<span class="text-2xl text-muted"> / {{ $shop->stamps_required }}</span></p>
+            <p class="mt-4 text-5xl font-extrabold {{ $ready ? 'text-amber-600' : 'text-brand' }}" dir="ltr">{{ $customer->stamps }}<span class="text-2xl text-muted"> / {{ $shop->stamps_required }}</span></p>
             <div class="mx-auto mt-3 flex max-w-xs flex-wrap justify-center gap-1.5" aria-hidden="true">
                 @for ($i = 1; $i <= $shop->stamps_required; $i++)<span class="size-5 rounded-full {{ $i <= $customer->stamps ? 'bg-brand' : 'border-2 border-dashed border-line' }}"></span>@endfor
             </div>

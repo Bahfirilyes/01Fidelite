@@ -133,6 +133,8 @@ a { color: inherit; }
 .push span { display: block; font-size: 13.5px; color: var(--muted); }
 .push .btn { grid-column: 1 / -1; width: 100%; }
 .push p { margin: 0; }
+.push.push-top { margin: 0 0 18px; border-color: #f2b8b5; }
+.push .push-req { display: inline-block; margin-inline-start: 6px; padding: 1px 8px; border-radius: 999px; background: #fde8e7; color: #b42318; font-size: 11.5px; font-style: normal; font-weight: 800; vertical-align: middle; }
 .push-ok { font-size: 14px; font-weight: 600; color: var(--ok); text-align: center; }
 .linkish { background: none; border: 0; padding: 0; font: inherit; color: var(--muted); text-decoration: underline; cursor: pointer; }
 

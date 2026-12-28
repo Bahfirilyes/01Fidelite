@@ -74,9 +74,17 @@ const box = document.querySelector('[data-push]');
 if (box) initPush(box);
 
 async function initPush(box) {
+    // notifications pas encore activées : la barre monte en haut de la carte pour être vue ; activées : elle reste en bas
+    const home = document.createComment('push');
+    box.after(home);
+    const top = box.parentElement.querySelector('.loyalty') || box.parentElement.firstElementChild;
     const show = (state) => {
         box.hidden = false;
         box.querySelectorAll('[data-state]').forEach((el) => (el.hidden = el.dataset.state !== state));
+        const up = state !== 'on';
+        box.classList.toggle('push-top', up);
+        if (up && top && top !== box) top.before(box);
+        else if (!up) home.before(box);
     };
     const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
@@ -155,3 +163,16 @@ if (ref) {
         }
     });
 }
+
+// Un formulaire n'est envoyé qu'une fois (double appui, ou « Confirmer » après l'envoi automatique du code) :
+// sinon le 2e envoi arrive après le 1er et affiche une erreur (« tampon déjà ajouté ») alors que tout a marché.
+document.addEventListener('submit', (e) => {
+    const form = e.target;
+    if (e.defaultPrevented || form.method.toLowerCase() !== 'post') return;
+    if (form.dataset.busy) {
+        e.preventDefault();
+        return;
+    }
+    form.dataset.busy = '1';
+    setTimeout(() => delete form.dataset.busy, 4000); // formulaire ouvert dans un autre onglet (WhatsApp) : réutilisable ensuite
+});

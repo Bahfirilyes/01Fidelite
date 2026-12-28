@@ -139,7 +139,7 @@ return [
             'links' => true,
             'push' => true,
             'themes' => ['classique', 'minimal', 'nuit', 'kraft'],
-            'branding' => false,
+            'branding' => true,       // mention « 01Fidélité » sur la carte (retirée en Pro)
             'wallet' => true,
             'referral' => true,
         ],

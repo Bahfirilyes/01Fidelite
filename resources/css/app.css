@@ -21,6 +21,8 @@
     html { -webkit-font-smoothing: antialiased; }
     body { @apply bg-soft text-ink; }
     [dir='rtl'] { font-family: 'Cairo', 'Plus Jakarta Sans', sans-serif; }
+    /* liens, téléphones, e-mails : toujours écrits de gauche à droite (sinon « https:// » devient « //:https » en arabe) */
+    [dir='rtl'] :is(input[type='url'], input[type='email'], input[type='tel'], input[inputmode='tel'], input[inputmode='decimal'], input[inputmode='numeric']) { direction: ltr; text-align: right; }
 }
 
 @layer components {

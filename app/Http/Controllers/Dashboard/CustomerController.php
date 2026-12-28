@@ -77,14 +77,20 @@ class CustomerController extends Controller
         $shop = $customer->shop;
         abort_unless($shop->allows('relaunch') && $customer->phone, 403);
 
-        $reward = $shop->tr('reward', $customer->locale ?: $shop->activeDefaultLocale());
-        $text = match ($customer->relaunchReason()) {
-            'ready' => "Bonjour {$customer->name}, votre carte de fidélité {$shop->name} est pleine : votre cadeau ({$reward}) vous attend ! À bientôt.",
-            'one_left' => $shop->isPoints()
-                ? "Bonjour {$customer->name}, plus que ".number_format($customer->amountLeft(), 0, ',', "\u{00A0}")." DA d'achats chez {$shop->name} avant votre cadeau ({$reward}). À très vite !"
-                : "Bonjour {$customer->name}, plus qu'un tampon sur votre carte {$shop->name} avant votre cadeau ({$reward}). À très vite !",
-            default => "Bonjour {$customer->name}, ça fait longtemps ! Votre carte de fidélité {$shop->name} vous attend ({$customer->balance()}/{$shop->goal()} ".($shop->isPoints() ? 'points' : 'tampons')."). À bientôt !",
+        // message dans la langue du client
+        $locale = in_array($customer->locale, $shop->activeLocales(), true) ? $customer->locale : $shop->activeDefaultLocale();
+        $vars = [
+            'name' => $customer->name, 'shop' => $shop->name,
+            'reward' => $shop->tr('reward', $locale, $shop->activeDefaultLocale()),
+            'n' => $customer->balance(), 'total' => $shop->goal(),
+            'da' => number_format($customer->amountLeft(), 0, ',', "\u{00A0}"),
+        ];
+        $key = match ($customer->relaunchReason()) {
+            'ready' => 'relaunch_ready',
+            'one_left' => $shop->isPoints() ? 'relaunch_one_left_points' : 'relaunch_one_left',
+            default => $shop->isPoints() ? 'relaunch_absent_points' : 'relaunch_absent',
         };
+        $text = __('card.'.$key, $vars, $locale);
         $text .= "\n".$customer->cardUrl();
         $customer->forceFill(['last_relaunch_at' => now()])->saveQuietly();
 

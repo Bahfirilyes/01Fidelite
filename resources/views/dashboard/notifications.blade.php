@@ -136,7 +136,7 @@
                         <div class="flex items-start gap-2">
                             <label for="{{ $id }}" class="mt-2.5 w-7 shrink-0 text-xs font-bold uppercase text-muted">{{ $l }}</label>
                             <div class="min-w-0 flex-1">
-                                <textarea class="input" id="{{ $id }}" name="texts[{{ $kind }}][{{ $l }}]" rows="2" maxlength="160" dir="{{ $l === 'ar' ? 'rtl' : 'ltr' }}" placeholder="{{ $default }}" data-count="#{{ $id }}-count" data-token-target>{{ old("texts.$kind.$l", $shop->push_texts[$kind][$l] ?? $default) }}</textarea>
+                                <textarea class="input min-h-16 [field-sizing:content]" id="{{ $id }}" name="texts[{{ $kind }}][{{ $l }}]" rows="2" maxlength="160" dir="{{ $l === 'ar' ? 'rtl' : 'ltr' }}" placeholder="{{ $default }}" data-count="#{{ $id }}-count" data-token-target>{{ old("texts.$kind.$l", $shop->push_texts[$kind][$l] ?? $default) }}</textarea>
                                 <div class="mt-0.5 flex justify-between gap-2 text-[11px] text-muted"><button type="button" class="font-semibold text-brand hover:underline" data-fill-default="#{{ $id }}">{{ __('Remettre le texte proposé') }}</button><span id="{{ $id }}-count"></span></div>
                                 @error("texts.$kind.$l")<p class="error">{{ $message }}</p>@enderror
                             </div>

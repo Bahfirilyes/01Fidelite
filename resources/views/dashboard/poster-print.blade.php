@@ -38,7 +38,8 @@
     .brand b { color: #068fd9; }
     .bar { position: fixed; top: 12px; right: 12px; }
     .bar button { font: inherit; font-weight: 800; padding: 10px 18px; border: 0; border-radius: 10px; background: #068fd9; color: #fff; cursor: pointer; }
-    @media print { body { background: #fff; } .sheet { margin: 0; } .bar { display: none; } }
+    @media print { body { background: #fff; } .sheet { margin: 0; zoom: 1 !important; } .bar { display: none; } }
+    @media screen and (max-width: 640px) { body { overflow-x: hidden; } .sheet { margin: 56px auto 10px; } }
 </style>
 </head>
 <body>
@@ -69,5 +70,11 @@
         <div class="brand"><b>01Fidélité</b> par <b>01consulting</b></div>
     </div>
 </div>
+<script>
+    // sur téléphone : l'affiche est réduite à la largeur de l'écran (l'impression garde la vraie taille)
+    const sheet = document.querySelector('.sheet');
+    const fit = () => { sheet.style.zoom = ''; const k = (window.innerWidth - 16) / sheet.offsetWidth; if (k < 1) sheet.style.zoom = k; };
+    fit(); addEventListener('resize', fit);
+</script>
 </body>
 </html>

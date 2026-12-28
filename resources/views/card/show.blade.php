@@ -229,7 +229,7 @@
                  data-welcome="{{ __('card.push_welcome', ['shop' => $shop->name]) }}" data-title="{{ $shop->name }}">
             <div class="push-state" data-state="off">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
-                <div><b>{{ __('card.push_title') }}</b><span>{{ __('card.push_text') }}</span></div>
+                <div><b>{{ __('card.push_title') }} <em class="push-req">{{ __('card.push_required') }}</em></b><span>{{ __('card.push_text') }}</span></div>
                 <button type="button" class="btn ghost" data-push-on>{{ __('card.push_enable') }}</button>
             </div>
             <p class="push-state push-ok" data-state="on" hidden>🔔 {{ __('card.push_on') }} · <button type="button" class="linkish" data-push-off>{{ __('card.push_disable') }}</button></p>

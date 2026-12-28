@@ -7,7 +7,7 @@
         <p class="text-sm text-muted" data-app-text>{{ __('Une icône 01Fidélité sur votre écran d\'accueil : votre espace s\'ouvre en un geste pour donner des tampons, sans chercher le lien.') }}</p>
         <p class="text-sm font-semibold text-emerald-700" data-app-done hidden>{{ __('✓ L\'application est installée : ouvrez-la depuis l\'icône 01Fidélité de votre écran d\'accueil.') }}</p>
     </div>
-    <button type="button" class="btn" data-app-btn>{{ __('Installer l\'application') }}</button>
+    <button type="button" class="btn w-full sm:w-auto" data-app-btn>{{ __('Installer l\'application') }}</button>
     <ol class="w-full list-decimal space-y-1 rounded-xl bg-soft px-8 py-3 ps-8 text-sm text-navy" data-app-help hidden>
         @if ($ios)
             <li>{{ __('Ouvrez cette page dans Safari.') }}</li>

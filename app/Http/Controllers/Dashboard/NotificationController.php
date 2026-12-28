@@ -123,7 +123,7 @@ class NotificationController extends Controller
 
     private function examples($shop): array
     {
-        $demo = (new Customer(['name' => 'Amel', 'locale' => $shop->activeDefaultLocale()]))->setRelation('shop', $shop);
+        $demo = (new Customer(['name' => $shop->activeDefaultLocale() === 'ar' ? 'أمال' : 'Amel', 'locale' => $shop->activeDefaultLocale()]))->setRelation('shop', $shop);
         $when = [
             'ready' => __(':n jours après avoir rempli sa carte', ['n' => config('fidelite.push.ready_after_days')]),
             'one_left' => __(':n jours après son avant-dernier tampon', ['n' => config('fidelite.push.one_left_after_days')]),

@@ -125,7 +125,7 @@
         <section class="card grid gap-5 p-6" id="theme">
             <div>
                 <h2 class="font-extrabold text-navy">{{ __('Thème de la page client') }}</h2>
-                <p class="mt-1 text-sm text-muted">{{ __('L\'allure de la carte sur le téléphone de vos clients. Votre couleur (:color) est utilisée dans chaque thème ; vous la changez dans Paramètres.', ['color' => $shop->color]) }}</p>
+                <p class="mt-1 text-sm text-muted">{{ __('L\'allure de la carte sur le téléphone de vos clients. Votre couleur (:color) est utilisée dans chaque thème ; vous la changez dans Paramètres.', ['color' => "\u{2066}".$shop->color."\u{2069}"]) }}</p>
             </div>
             <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
                 @foreach (config('fidelite.themes') as $key => $th)

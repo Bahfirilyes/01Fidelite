@@ -44,8 +44,9 @@
 
     @if ($shop->activePlan() !== 'pro')
         <div class="locked mt-4">
-            <b>{{ __('Passez à la formule Pro') }}</b> : {{ __('clients illimités et relances WhatsApp des clients absents.') }}
-            <a href="{{ config('fidelite.vendor_url') }}" target="_blank" rel="noopener" class="mt-1 block font-bold underline">{{ __('Contacter :vendor', ['vendor' => config('fidelite.vendor_name')]) }}</a>
+            <b>{{ __('Passez à la formule Pro') }}</b>{{ app()->getLocale() === 'ar' ? ':' : ' :' }} {{ __('clients illimités et relances WhatsApp des clients absents.') }}
+            @php($wa = config('fidelite.vendor_whatsapp'))
+            <a href="{{ $wa ? \App\Support\WhatsApp::link($wa, "Bonjour, je souhaite passer à la formule Pro pour {$shop->name}.") : config('fidelite.vendor_url') }}" target="_blank" rel="noopener" class="mt-1 block font-bold underline">{{ __('Contacter :vendor', ['vendor' => config('fidelite.vendor_name')]) }}</a>
         </div>
     @endif
 </section>

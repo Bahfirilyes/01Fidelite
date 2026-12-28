@@ -35,7 +35,7 @@ document.addEventListener('click', async (e) => {
 });
 
 // Compteur de caractères : <textarea data-count="#id">
-const counted = (el) => { const out = document.querySelector(el.dataset.count); if (out) out.textContent = `${el.value.length} / ${el.maxLength}`; };
+const counted = (el) => { const out = document.querySelector(el.dataset.count); if (out) { out.dir = 'ltr'; out.style.whiteSpace = 'nowrap'; out.textContent = `${el.value.length}/${el.maxLength}`; } };
 document.querySelectorAll('[data-count]').forEach(counted);
 document.addEventListener('input', (e) => { if (e.target.matches('[data-count]')) counted(e.target); });
 
@@ -169,3 +169,16 @@ if (appInstall) {
     window.addEventListener('appinstalled', done);
     if ('serviceWorker' in navigator && appInstall.dataset.sw) navigator.serviceWorker.register(appInstall.dataset.sw).catch(() => {});
 }
+
+// Un formulaire n'est envoyé qu'une fois (double appui, ou « Confirmer » après l'envoi automatique du code) :
+// sinon le 2e envoi arrive après le 1er et affiche une erreur (« tampon déjà ajouté ») alors que tout a marché.
+document.addEventListener('submit', (e) => {
+    const form = e.target;
+    if (e.defaultPrevented || form.method.toLowerCase() !== 'post') return;
+    if (form.dataset.busy) {
+        e.preventDefault();
+        return;
+    }
+    form.dataset.busy = '1';
+    setTimeout(() => delete form.dataset.busy, 4000); // formulaire ouvert dans un autre onglet (WhatsApp) : réutilisable ensuite
+});
