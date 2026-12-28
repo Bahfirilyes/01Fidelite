@@ -6,11 +6,11 @@ use App\Models\WhatsAppConversation;
 
 /**
  * Envoie la réponse de l'IA comme le ferait une personne : création de la carte et lien si demandés,
- * plusieurs petits messages sans émoji, chacun après un temps de frappe, puis la vidéo de démonstration si demandée.
+ * plusieurs petits messages sans émoji, chacun après un temps de frappe, puis les vidéos demandées (démonstration, formation).
  */
 class Outbox
 {
-    public function __construct(private Cloud $cloud, private Onboarding $onboarding) {}
+    public function __construct(private Cloud $cloud, private Onboarding $onboarding, private Payments $payments) {}
 
     /**
      * @param  string|null  $replyTo  wamid du message du client (affiche « en train d'écrire… »)
@@ -19,7 +19,9 @@ class Outbox
     public function deliver(WhatsAppConversation $conversation, string $text, ?string $replyTo = null, float $alreadySpent = 0): int
     {
         $text = $this->onboarding->apply($conversation, $text);
-        $text = Assistant::extractVideo($text, $wantsVideo);
+        // reçu de paiement lu par l'IA : activation de l'abonnement pour un an
+        $text = $this->payments->apply($conversation, $text);
+        $text = Assistant::extractVideo($text, $wantsVideo, $videos);
         $video = $wantsVideo ? Assistant::demoVideoUrl() : null;
         $sent = 0;
 
@@ -38,6 +40,14 @@ class Outbox
         if ($video) {
             $this->record($conversation, $this->cloud->sendVideo($conversation->wa_id, $video), '[Vidéo de démonstration envoyée]');
             $sent++;
+        }
+
+        // vidéos de formation : 2 au plus par réponse ; le nom reste dans l'historique pour ne pas la renvoyer
+        foreach (array_slice($videos, 0, 2) as $key) {
+            if ($training = Assistant::trainingVideo($key)) {
+                $this->record($conversation, $this->cloud->sendVideo($conversation->wa_id, $training[0], $training[1]), "[Vidéo de formation envoyée : $key]");
+                $sent++;
+            }
         }
 
         return $sent;

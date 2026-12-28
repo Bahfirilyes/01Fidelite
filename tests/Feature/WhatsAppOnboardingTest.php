@@ -131,6 +131,38 @@ class WhatsAppOnboardingTest extends TestCase
         $this->assertSame(['video'], $sent->pluck('type')->values()->all());
     }
 
+    public function test_le_robot_envoie_une_video_de_formation(): void
+    {
+        $conversation = $this->botSays("أرسل لك فيديو قصيراً يشرح ذلك.\n[[VIDEO: caisse]]");
+
+        $sent = collect(Http::recorded())->map(fn ($p) => $p[0]->data())->filter(fn ($d) => isset($d['type']))->values();
+        $this->assertSame(['text', 'video'], $sent->pluck('type')->all());
+        $this->assertStringEndsWith('/video/formation/07-a-la-caisse.mp4', $sent[1]['video']['link']);
+        $this->assertSame('تكوين 01Fidélité: إعطاء النقاط وتسليم الهدية', $sent[1]['video']['caption']);
+        $this->assertSame('[Vidéo de formation envoyée : caisse]', $conversation->messages()->latest('id')->first()->body);
+    }
+
+    public function test_cle_inconnue_et_doublons_ignores_deux_videos_au_plus(): void
+    {
+        $this->botSays("Voici.\n[[VIDEO: inconnue]] [[VIDEO: points]] [[video:points]] [[VIDEO: clients]] [[VIDEO: notifications]]");
+
+        $links = collect(Http::recorded())->map(fn ($p) => $p[0]->data()['video']['link'] ?? null)->filter()->values();
+        $this->assertCount(2, $links);
+        $this->assertStringEndsWith('03-carte-points.mp4', $links[0]);
+        $this->assertStringEndsWith('08-clients.mp4', $links[1]);
+        $this->assertSame('Voici.', collect(Http::recorded())->map(fn ($p) => $p[0]->data()['text']['body'] ?? null)->filter()->first());
+    }
+
+    public function test_toutes_les_videos_de_formation_existent_et_pesent_moins_de_16_mo(): void
+    {
+        foreach (config('whatsapp.videos') as $key => $video) {
+            $path = public_path($video['file']);
+            $this->assertFileExists($path, $key);
+            $this->assertLessThan(16 * 1024 * 1024, filesize($path), $key);
+        }
+        $this->assertStringContainsString('`premier-client`', file_get_contents(resource_path('whatsapp/assistant.md')));
+    }
+
     public function test_reponse_humaine_en_plusieurs_messages_sans_emoji(): void
     {
         $conversation = $this->botSays("Bonjour 👋\n\nLa carte est gratuite jusqu'à 30 clients ✅\n\nC'est quel type de commerce ? 😉");

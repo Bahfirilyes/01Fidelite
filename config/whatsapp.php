@@ -9,6 +9,8 @@ return [
     'enabled' => (bool) env('WHATSAPP_BOT_ENABLED', false),
     // interrupteur de l'admin central (réglage en base « whatsapp_paused ») : true = le robot ne répond plus
     'paused' => false,
+    // compte BaridiMob (RIP) donné par le robot au client qui veut payer
+    'payment_rip' => env('WHATSAPP_PAYMENT_RIP', '00799999002470242558'),
     // robot rallumé : il répond aux messages restés sans réponse depuis moins de N heures (24 h max chez WhatsApp)
     'catch_up_hours' => (float) env('WHATSAPP_CATCH_UP_HOURS', 23.5),
 
@@ -23,6 +25,22 @@ return [
     'signup_url' => env('WHATSAPP_SIGNUP_URL'),
     // vidéo de démonstration envoyée par le robot (MP4, 16 Mo max). Vide : public/video/01fidelite-demo.mp4
     'demo_video' => env('WHATSAPP_DEMO_VIDEO'),
+
+    // vidéos de formation (public/video/formation), envoyées par le robot avec « [[VIDEO: clé]] » ;
+    // quand envoyer chacune : resources/whatsapp/assistant.md, section « Vidéos de formation »
+    'videos' => [
+        'connexion' => ['file' => 'video/formation/01-connexion.mp4', 'caption' => 'تكوين 01Fidélité: الدخول إلى حسابك وتثبيت التطبيق'],
+        'commerce' => ['file' => 'video/formation/02-mon-commerce.mp4', 'caption' => 'تكوين 01Fidélité: معلومات المحل والشعار والروابط'],
+        'points' => ['file' => 'video/formation/03-carte-points.mp4', 'caption' => 'تكوين 01Fidélité: بطاقة النقاط حسب المبلغ'],
+        'tampons' => ['file' => 'video/formation/04-carte-tampons.mp4', 'caption' => 'تكوين 01Fidélité: بطاقة الطوابع'],
+        'themes' => ['file' => 'video/formation/05-themes.mp4', 'caption' => 'تكوين 01Fidélité: شكل البطاقة'],
+        'premier-client' => ['file' => 'video/formation/06-premier-client.mp4', 'caption' => 'تكوين 01Fidélité: الملصق وأول زبون'],
+        'caisse' => ['file' => 'video/formation/07-a-la-caisse.mp4', 'caption' => 'تكوين 01Fidélité: إعطاء النقاط وتسليم الهدية'],
+        'clients' => ['file' => 'video/formation/08-clients.mp4', 'caption' => 'تكوين 01Fidélité: قائمة الزبائن والتذكير'],
+        'notifications' => ['file' => 'video/formation/09-notifications.mp4', 'caption' => 'تكوين 01Fidélité: الإشعارات'],
+        'parrainage' => ['file' => 'video/formation/10-parrainage-stats-pro.mp4', 'caption' => 'تكوين 01Fidélité: الإحالة والإحصائيات وباقة Pro'],
+        'formation' => ['file' => 'video/formation/formation-complete.mp4', 'caption' => 'تكوين 01Fidélité كامل، خطوة بخطوة'],
+    ],
 
     // Intelligence qui rédige les réponses : gemini (formule gratuite de Google) ou claude (payant, à la consommation)
     'ai' => env('WHATSAPP_AI', 'gemini'),

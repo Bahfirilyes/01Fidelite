@@ -16,15 +16,30 @@ class Assistant
     /** Réponse de l'IA signifiant « ce message n'est pas pour moi » : rien n'est envoyé. */
     public const SILENCE = '[[SILENCE]]';
 
-    /** Balise ajoutée par l'IA quand le client a besoin de la démonstration complète en vidéo. */
+    /** Balise ajoutée par l'IA : « [[VIDEO]] » = démonstration complète, « [[VIDEO: clé]] » = vidéo de formation. */
     public const VIDEO = '[[VIDEO]]';
 
-    /** Retire la balise vidéo ; $wantsVideo dit si elle était présente. */
-    public static function extractVideo(string $text, ?bool &$wantsVideo = null): string
-    {
-        $wantsVideo = (bool) preg_match('/\[\[\s*VID[EÉ]O\s*\]\]/iu', $text);
+    private const VIDEO_MARKER = '/\[\[\s*VID[EÉ]O\s*(?::\s*([a-z0-9_-]*)\s*)?\]\]/iu';
 
-        return trim(preg_replace('/\[\[\s*VID[EÉ]O\s*\]\]/iu', '', $text));
+    /**
+     * Retire les balises vidéo. $wantsVideo : démonstration demandée ; $videos : clés des vidéos de formation demandées
+     * (dans l'ordre, sans doublon, connues de config('whatsapp.videos')).
+     */
+    public static function extractVideo(string $text, ?bool &$wantsVideo = null, ?array &$videos = null): string
+    {
+        $wantsVideo = false;
+        $videos = [];
+        preg_match_all(self::VIDEO_MARKER, $text, $m);
+        foreach ($m[1] as $key) {
+            $key = strtolower(trim($key));
+            if ($key === '' || $key === 'demo') {
+                $wantsVideo = true;
+            } elseif (config("whatsapp.videos.$key") && ! in_array($key, $videos, true)) {
+                $videos[] = $key;
+            }
+        }
+
+        return trim(preg_replace(self::VIDEO_MARKER, '', $text));
     }
 
     /** Adresse publique de la vidéo de démonstration (null : pas de vidéo). */
@@ -35,6 +50,17 @@ class Assistant
         }
 
         return is_file(public_path('video/01fidelite-demo.mp4')) ? asset('video/01fidelite-demo.mp4') : null;
+    }
+
+    /** Vidéo de formation : [adresse publique, légende], ou null si le fichier manque. */
+    public static function trainingVideo(string $key): ?array
+    {
+        $video = config("whatsapp.videos.$key");
+        if (! $video || ! is_file(public_path($video['file']))) {
+            return null;
+        }
+
+        return [asset($video['file']), $video['caption'] ?? null];
     }
 
     /**
@@ -256,6 +282,9 @@ class Assistant
             '{{register_url}}' => config('whatsapp.signup_url') ?: route('register'),
             '{{annual_offer}}' => \App\Support\AnnualOffer::prompt(),
             '{{flash_offer}}' => \App\Support\FlashOffer::prompt(),
+            '{{rip}}' => (string) config('whatsapp.payment_rip'),
+            '{{price_essentiel}}' => number_format((int) config('fidelite.plans.essentiel.price'), 0, ',', ' '),
+            '{{price_pro}}' => number_format((int) config('fidelite.plans.pro.price'), 0, ',', ' '),
             '{{activities}}' => collect(config('fidelite.activities'))->map(fn ($label, $code) => "$code ($label)")->implode(', '),
         ]);
     }

@@ -5,6 +5,8 @@ namespace App\Http\Controllers\AdminApi;
 use App\Http\Controllers\Controller;
 use App\Console\Commands\WhatsAppCatchUp;
 use App\Models\WhatsAppConversation;
+use App\Models\WhatsAppPayment;
+use App\Services\WhatsApp\Payments;
 use App\Support\FlashOffer;
 use App\Support\Settings;
 use Illuminate\Http\Request;
@@ -26,6 +28,20 @@ class WhatsAppController extends Controller
             ],
             'flash_offer' => FlashOffer::summary(),
             'unanswered' => WhatsAppCatchUp::pending()->count(),
+            // preuves de paiement reçues par le robot ces 30 derniers jours, à vérifier sur BaridiMob
+            'payments' => WhatsAppPayment::with('shop', 'conversation')->where('created_at', '>=', now()->subDays(30))
+                ->latest('id')->limit(20)->get()->map(fn (WhatsAppPayment $p) => [
+                    'id' => $p->id,
+                    'shop' => $p->shop?->name,
+                    'contact' => $p->conversation?->name,
+                    'phone' => $p->conversation && ! \App\Services\WhatsApp\Cloud::isUserId($p->conversation->wa_id) ? $p->conversation->wa_id : null,
+                    'plan' => config("fidelite.plans.{$p->plan}.name", $p->plan),
+                    'amount' => $p->amount,
+                    'status' => $p->status,
+                    'reason' => $p->reason,
+                    'expires_at' => $p->expires_at?->format('d/m/Y'),
+                    'at' => $p->created_at->format('d/m H:i'),
+                ])->all(),
         ];
     }
 
@@ -96,5 +112,13 @@ class WhatsAppController extends Controller
                     'shop' => $c->shop ? ['name' => $c->shop->name, 'activity' => config('fidelite.activities')[$c->shop->activity] ?? $c->shop->activity, 'wilaya' => $c->shop->wilaya, 'plan' => $c->shop->plan] : null,
                 ];
             });
+    }
+
+    /** Preuve de paiement fausse ou virement non reçu : le commerce retrouve sa formule et son échéance d'avant. */
+    public function cancelPayment(WhatsAppPayment $payment)
+    {
+        Payments::cancel($payment);
+
+        return ['message' => 'Paiement annulé'.($payment->shop ? " : « {$payment->shop->name} » revient à sa formule précédente." : '.')] + $this->show();
     }
 }
