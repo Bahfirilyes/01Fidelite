@@ -16,6 +16,9 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'shop' => \App\Http\Middleware\EnsureShop::class,
         ]);
+        // abonnement aux notifications : protégé par le lien secret de la carte ; sans CSRF, une appli installée
+        // restée ouverte longtemps (session expirée) peut encore s'abonner
+        $middleware->validateCsrfTokens(except: ['c/*/k/*/push', 'c/*/k/*/push/log']);
         $middleware->redirectUsersTo(fn () => route('dashboard'));
         $middleware->web(append: [\App\Http\Middleware\PanelLocale::class, \App\Http\Middleware\RunDailyTasks::class]);
     })

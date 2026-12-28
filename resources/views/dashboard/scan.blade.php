@@ -37,7 +37,8 @@ document.getElementById('start-scan').addEventListener('click', async (e) => {
         const tick = async () => {
             const codes = await detector.detect(video).catch(() => []);
             const hit = codes.find((c) => c.rawValue.startsWith(prefix));
-            if (hit) { msg.textContent = @json(__('Carte trouvée…')); location.href = hit.rawValue; return; }
+            // directement vers la fiche dans l'espace commerçant (l'appli installée reste ouverte, sans détour)
+            if (hit) { msg.textContent = @json(__('Carte trouvée…')); location.href = @json(url('/dashboard/s/')) + '/' + hit.rawValue.slice(prefix.length).replace(/^\/+/, ''); return; }
             if (codes.length) msg.textContent = @json(__('Ce QR code n\'est pas une carte de votre commerce.'));
             requestAnimationFrame(tick);
         };

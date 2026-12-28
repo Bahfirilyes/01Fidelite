@@ -182,3 +182,8 @@ a { color: inherit; }
 .dialog .amount { width: 100%; height: 60px; text-align: center; font: inherit; font-size: 30px; font-weight: 800; border-radius: 14px; border: 1px solid var(--field-line); background: var(--field); margin-bottom: 14px; color: var(--ink); }
 .dialog .amount:focus { outline: none; border-color: var(--c); }
 .dialog-title { text-align: center; font-weight: 800; margin: 0 0 12px; }
+.push .push-warn { margin-top: 10px; padding: 8px 10px; border-radius: 10px; background: #fdecea; color: #8a1c14; font-size: 13px; }
+.push [data-push-on]:disabled { opacity: .6; }
+.install-help-on { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: #eef6fd; color: var(--ink); font-weight: 600; }
+.powered { line-height: 1.7; }
+.powered .powered-cta { font-weight: 600; color: var(--muted); text-decoration: underline; }

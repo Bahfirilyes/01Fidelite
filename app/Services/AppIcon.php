@@ -21,14 +21,20 @@ class AppIcon
         }
         $logo = self::logo($shop);
         $info = self::analyze($logo);
-        $logo = self::trim($logo, ! $info['light'] && ! $info['white']); // un logo blanc : seuls les bords transparents sont retirés
+        // fond blanc : les bords blancs du logo sont retirés ; logo tout blanc : seuls les bords transparents
+        $logo = self::trim($logo, ! $info['light'] && ($shop || ! $info['white'])); // un logo blanc : seuls les bords transparents sont retirés
         $brand = self::rgb($shop?->color ?: '#068fd9');
 
         $img = imagecreatetruecolor($size, $size);
         imagesavealpha($img, true);
         imagealphablending($img, true);
 
-        if ($info['edge']) {
+        if ($shop && ! $info['light']) {
+            // carte d'un commerce : fond toujours blanc, comme le logo dans l'en-tête de la carte ;
+            // logo dans le rond central (zone gardée par Android quand il découpe l'icône en cercle)
+            imagefill($img, 0, 0, imagecolorallocate($img, 255, 255, 255));
+            self::place($img, $logo, $size, 0.80, true);
+        } elseif ($info['edge']) {
             // logo avec son propre fond (carré plein) : ce fond remplit toute l'icône, le logo est agrandi au centre
             imagefill($img, 0, 0, imagecolorallocate($img, ...$info['edge']));
             self::place($img, $logo, $size, 0.80, false);
@@ -173,7 +179,7 @@ class AppIcon
     /** Version de l'icône pour l'adresse (change quand le logo ou la couleur change : le téléphone recharge l'image). */
     public static function version(?Shop $shop): string
     {
-        return substr(md5(($shop?->logo_path ?? '').'|'.($shop?->color ?? '').'|'.($shop?->logo_path ? '' : mb_substr((string) $shop?->name, 0, 1)).'|4'), 0, 8);
+        return substr(md5(($shop?->logo_path ?? '').'|'.($shop?->color ?? '').'|'.($shop?->logo_path ? '' : mb_substr((string) $shop?->name, 0, 1)).'|5'), 0, 8);
     }
 
     private static function logo(?Shop $shop): \GdImage

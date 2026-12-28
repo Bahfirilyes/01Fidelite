@@ -52,7 +52,15 @@
     @yield('content')
 
     @if ($shop->allows('branding'))
-        <p class="powered">{{ __('card.powered') }} <a href="{{ config('fidelite.vendor_url') }}" target="_blank" rel="noopener">01Fidélité</a></p>
+        {{-- formule Essentiel : publicité discrète pour 01Fidélité et 01Consulting --}}
+        @php($site = rtrim((string) config('fidelite.vendor_url'), '/'))
+        <p class="powered">
+            {!! __('card.powered', [
+                'app' => '<a href="'.e($site.'/fidelite.html').'" target="_blank" rel="noopener">01Fidélité</a>',
+                'vendor' => '<a href="'.e($site.'/').'" target="_blank" rel="noopener">'.e(config('fidelite.vendor_name')).'</a>',
+            ]) !!}
+            <br><a class="powered-cta" href="{{ $site }}/fidelite.html" target="_blank" rel="noopener">{{ __('card.powered_cta') }} ›</a>
+        </p>
     @endif
 </div>
 </body>

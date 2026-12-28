@@ -170,6 +170,22 @@ class CardController extends Controller
         return response()->json(['ok' => true]);
     }
 
+    /** Échec d'activation des notifications sur le téléphone du client : gardé dans le journal pour comprendre la cause. */
+    public function pushLog(Request $request, Shop $shop, string $token)
+    {
+        $customer = $this->customer($shop, $token);
+        \Illuminate\Support\Facades\Log::warning('push: activation échouée', [
+            'shop' => $shop->slug,
+            'customer' => $customer->id,
+            'step' => mb_substr((string) $request->input('step'), 0, 40),
+            'error' => mb_substr((string) $request->input('error'), 0, 300),
+            'standalone' => (bool) $request->input('standalone'),
+            'ua' => mb_substr((string) $request->userAgent(), 0, 250),
+        ]);
+
+        return response()->json(['ok' => true]);
+    }
+
     public function unsubscribe(Request $request, Shop $shop, string $token)
     {
         $customer = $this->customer($shop, $token);

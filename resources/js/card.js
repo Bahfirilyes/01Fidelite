@@ -54,11 +54,18 @@ if (inst) {
     window.addEventListener('beforeinstallprompt', (e) => {
         e.preventDefault();
         prompt = e;
-        q('[data-install-btn]').hidden = false;
         q('[data-install-android]').hidden = true;
     });
+    // le bouton reste toujours là : installation directe si Chrome la propose, sinon les gestes à faire s'affichent
+    // (Chrome ne la propose pas si la carte est déjà installée, ou s'il vient de la refuser)
     q('[data-install-btn]').addEventListener('click', async () => {
-        if (!prompt) return;
+        if (!prompt) {
+            const help = q('[data-install-android]');
+            help.hidden = false;
+            help.classList.add('install-help-on');
+            help.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            return;
+        }
         prompt.prompt();
         const { outcome } = await prompt.userChoice;
         prompt = null;
@@ -66,7 +73,7 @@ if (inst) {
     });
     window.addEventListener('appinstalled', installed);
     // Le service worker rend la carte installable sur Android
-    if ('serviceWorker' in navigator && inst.dataset.sw) navigator.serviceWorker.register(inst.dataset.sw).catch(() => {});
+    if ('serviceWorker' in navigator && inst.dataset.sw) navigator.serviceWorker.register(inst.dataset.sw, { scope: inst.dataset.scope }).catch(() => {});
 }
 
 // Notifications : abonnement du téléphone du client (Web Push)
@@ -78,9 +85,10 @@ async function initPush(box) {
     const home = document.createComment('push');
     box.after(home);
     const top = box.parentElement.querySelector('.loyalty') || box.parentElement.firstElementChild;
-    const show = (state) => {
+    // warn : message affiché sous le bouton (refus ou échec), le bouton reste là pour réessayer
+    const show = (state, warn = null) => {
         box.hidden = false;
-        box.querySelectorAll('[data-state]').forEach((el) => (el.hidden = el.dataset.state !== state));
+        box.querySelectorAll('[data-state]').forEach((el) => (el.hidden = el.dataset.state !== state && el.dataset.state !== warn));
         const up = state !== 'on';
         box.classList.toggle('push-top', up);
         if (up && top && top !== box) top.before(box);
@@ -93,44 +101,59 @@ async function initPush(box) {
         return;
     }
 
-    const send = (method, body) => fetch(box.dataset.url, {
+    const json = (method, url, body) => fetch(url, {
         method,
         headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': box.dataset.csrf },
         body: JSON.stringify(body),
     });
+    const send = (method, body) => json(method, box.dataset.url, body);
+    // échec : noté dans le journal du serveur (cause visible sans avoir le téléphone en main)
+    const log = (step, err) => json('POST', box.dataset.log, { step, error: String((err && (err.name + ': ' + err.message)) || err), standalone }).catch(() => {});
     const key = (b64) => {
         const raw = atob((b64 + '='.repeat((4 - (b64.length % 4)) % 4)).replace(/-/g, '+').replace(/_/g, '/'));
         return Uint8Array.from(raw, (c) => c.charCodeAt(0));
     };
 
-    let reg;
-    try {
-        reg = await navigator.serviceWorker.register(box.dataset.sw);
-        await navigator.serviceWorker.ready;
-    } catch {
-        return;
-    }
-    let sub = await reg.pushManager.getSubscription();
-    if (Notification.permission === 'denied') show('denied');
-    else if (sub && Notification.permission === 'granted') {
-        show('on');
-        send('POST', sub.toJSON()); // garde l'abonnement à jour côté serveur
-    } else show('off');
+    // le service worker s'enregistre en fond ; le bouton marche tout de suite et l'attend si besoin.
+    // Un service worker PAR CARTE (périmètre = lien de la carte) : chaque carte a son propre abonnement,
+    // séparé de l'appli commerçant et des autres cartes du même téléphone (désactiver l'une ne coupe pas l'autre).
+    const ready = navigator.serviceWorker.register(box.dataset.sw, { scope: box.dataset.scope }).then(() => navigator.serviceWorker.ready);
+    ready.catch((err) => log('register', err));
+    let sub = null;
 
-    box.querySelector('[data-push-on]').addEventListener('click', async (e) => {
-        e.target.disabled = true;
+    const btn = box.querySelector('[data-push-on]');
+    btn.addEventListener('click', async () => {
+        btn.disabled = true;
+        let step = 'permission';
         try {
+            // demandée en premier, directement au clic (sinon le téléphone peut ignorer la demande)
             const perm = await Notification.requestPermission();
-            if (perm !== 'granted') return show(perm === 'denied' ? 'denied' : 'off');
-            sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key(box.dataset.key) });
+            if (perm === 'denied') return show('denied');
+            if (perm !== 'granted') return show('off', 'dismissed');
+            step = 'service-worker';
+            const reg = await Promise.race([ready, new Promise((_, no) => setTimeout(() => no(new Error('timeout')), 15000))]);
+            step = 'subscribe';
+            const opts = { userVisibleOnly: true, applicationServerKey: key(box.dataset.key) };
+            try {
+                sub = await reg.pushManager.subscribe(opts);
+            } catch (err) {
+                // ancien abonnement fait avec une autre clé : on le retire puis on recommence
+                const old = await reg.pushManager.getSubscription();
+                if (!old) throw err;
+                await old.unsubscribe();
+                sub = await reg.pushManager.subscribe(opts);
+            }
+            step = 'save';
             const res = await send('POST', sub.toJSON());
-            if (!res.ok) throw new Error(res.status);
+            if (!res.ok) throw new Error('HTTP ' + res.status);
             show('on');
-            reg.showNotification(box.dataset.title, { body: box.dataset.welcome, tag: 'welcome' });
-        } catch {
-            show('off');
+            dropShared(reg).catch(() => {});
+            reg.showNotification(box.dataset.title, { body: box.dataset.welcome, tag: 'welcome' }).catch(() => {});
+        } catch (err) {
+            log(step, err);
+            show('off', 'error');
         } finally {
-            e.target.disabled = false;
+            btn.disabled = false;
         }
     });
 
@@ -142,6 +165,39 @@ async function initPush(box) {
         }
         show('off');
     });
+
+    // état de départ
+    if (Notification.permission === 'denied') return show('denied');
+    show('off');
+    try {
+        const reg = await ready;
+        sub = await reg.pushManager.getSubscription();
+        if (!sub && Notification.permission === 'granted') {
+            // déjà autorisé sur ce téléphone (ancienne version, ou autre carte) : abonnement propre à cette carte, sans rien demander
+            sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key(box.dataset.key) });
+        }
+        if (sub && Notification.permission === 'granted') {
+            const res = await send('POST', sub.toJSON()); // garde l'abonnement à jour côté serveur
+            if (res.ok) show('on');
+            await dropShared(reg);
+        }
+    } catch (err) {
+        log('start', err);
+    }
+
+    // ancienne version : un seul service worker pour tout le site, partagé avec l'appli commerçant.
+    // Une fois cette carte abonnée à part, l'ancien abonnement est retiré (sinon messages en double).
+    async function dropShared(own) {
+        const root = new URL('.', box.dataset.sw).href;
+        const old = (await navigator.serviceWorker.getRegistrations()).find((r) => r.scope === root && r !== own);
+        if (!old) return;
+        const oldSub = await old.pushManager.getSubscription();
+        if (oldSub) {
+            await send('DELETE', { endpoint: oldSub.endpoint }).catch(() => {});
+            await oldSub.unsubscribe().catch(() => {});
+        }
+        await old.unregister().catch(() => {});
+    }
 }
 
 // Parrainage : partage natif du lien, sinon copie dans le presse-papiers

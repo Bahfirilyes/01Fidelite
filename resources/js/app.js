@@ -167,7 +167,8 @@ if (appInstall) {
         }
     });
     window.addEventListener('appinstalled', done);
-    if ('serviceWorker' in navigator && appInstall.dataset.sw) navigator.serviceWorker.register(appInstall.dataset.sw).catch(() => {});
+    // service worker limité à l'espace commerçant : il ne touche jamais aux cartes des clients
+    if ('serviceWorker' in navigator && appInstall.dataset.sw) navigator.serviceWorker.register(appInstall.dataset.sw, { scope: appInstall.dataset.scope }).catch(() => {});
 }
 
 // Un formulaire n'est envoyé qu'une fois (double appui, ou « Confirmer » après l'envoi automatique du code) :

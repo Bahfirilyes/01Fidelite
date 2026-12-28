@@ -32,6 +32,7 @@ Route::prefix('c/{shop:slug}')->name('card.')->group(function () {
     Route::post('/k/{token}/redeem', [CardController::class, 'redeem'])->middleware('throttle:20,1')->name('redeem');
     Route::post('/k/{token}/push', [CardController::class, 'subscribe'])->middleware('throttle:10,1')->name('push');
     Route::delete('/k/{token}/push', [CardController::class, 'unsubscribe'])->middleware('throttle:10,1');
+    Route::post('/k/{token}/push/log', [CardController::class, 'pushLog'])->middleware('throttle:5,1')->name('push.log');
     Route::get('/k/{token}/manifest.webmanifest', [CardController::class, 'manifest'])->name('manifest');
     Route::get('/k/{token}/wallet/google', [WalletController::class, 'google'])->middleware('throttle:10,1,wallet')->name('wallet.google');
     Route::get('/k/{token}/wallet/apple', [WalletController::class, 'apple'])->middleware('throttle:10,1,wallet')->name('wallet.apple');
@@ -60,9 +61,8 @@ Route::post('/logout', [LoginController::class, 'destroy'])->middleware('auth')-
 
 // Scan de la carte d'un client par le commerçant (le QR de la carte ouvre cette adresse)
 Route::middleware(['auth', 'shop'])->group(function () {
-    Route::get('/s/{token}', [ScanController::class, 'show'])->name('scan.show');
-    Route::post('/s/{token}/stamp', [ScanController::class, 'stamp'])->name('scan.stamp');
-    Route::post('/s/{token}/redeem', [ScanController::class, 'redeem'])->name('scan.redeem');
+    // adresse courte du QR code de la carte (déjà dans les cartes Wallet) : mène à la fiche dans l'espace commerçant
+    Route::get('/s/{token}', fn (string $token) => redirect()->route('scan.show', $token))->name('scan.short');
 });
 
 // Espace commerçant
@@ -81,6 +81,10 @@ Route::middleware(['auth', 'shop'])->prefix('dashboard')->group(function () {
     Route::put('/notifications/textes', [NotificationController::class, 'texts'])->name('notifications.texts');
 
     Route::get('/scanner', [ScanController::class, 'index'])->name('scan.index');
+    // fiche du client scanné : sous /dashboard, dans le périmètre de l'appli commerçant installée
+    Route::get('/s/{token}', [ScanController::class, 'show'])->name('scan.show');
+    Route::post('/s/{token}/stamp', [ScanController::class, 'stamp'])->name('scan.stamp');
+    Route::post('/s/{token}/redeem', [ScanController::class, 'redeem'])->name('scan.redeem');
 
     Route::get('/carte', [CardSettingsController::class, 'edit'])->name('card.edit');
     Route::put('/carte', [CardSettingsController::class, 'update'])->name('card.update');

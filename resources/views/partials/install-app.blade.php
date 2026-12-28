@@ -1,6 +1,6 @@
 {{-- Installer l'espace commerçant sur le téléphone (bouton natif Chrome/Android, sinon les gestes à faire) --}}
 @php($ios = (bool) preg_match('/iPhone|iPad|iPod/i', (string) request()->userAgent()))
-<section class="card flex flex-wrap items-center gap-4 p-5" data-app-install data-sw="{{ asset('sw.js') }}">
+<section class="card flex flex-wrap items-center gap-4 p-5" data-app-install data-sw="{{ asset('sw.js') }}" data-scope="{{ url('/dashboard') }}">
     <img src="{{ route('app.icon', 192) }}" alt="" width="52" height="52" class="rounded-xl">
     <div class="min-w-0 flex-1">
         <h2 class="font-extrabold text-navy">{{ __('Application sur votre téléphone') }}</h2>

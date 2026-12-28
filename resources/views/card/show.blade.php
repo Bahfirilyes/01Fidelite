@@ -150,18 +150,18 @@
 
     @php($ios = (bool) preg_match('/iPhone|iPad|iPod/i', (string) request()->userAgent()))
     {{-- Installer la carte sur l'écran d'accueil (Android : bouton natif si le navigateur le propose ; iPhone : 3 gestes) --}}
-    <section class="install" data-install data-sw="{{ asset('sw.js') }}">
+    <section class="install" data-install data-sw="{{ asset('sw.js') }}" data-scope="{{ $customer->cardUrl() }}">
         <div class="install-head">
             <img src="{{ $shop->appIconUrl(192) }}" alt="" width="48" height="48">
             <div><b>{{ __('card.install_title') }}</b><p>{{ __('card.install_text', ['shop' => $shop->name]) }}</p></div>
         </div>
-        <button type="button" class="btn install-btn" data-install-btn hidden>{{ __('card.install_btn') }}</button>
+        <button type="button" class="btn install-btn" data-install-btn @if($ios) hidden @endif>{{ __('card.install_btn') }}</button>
         <ol class="install-ios" data-install-ios @unless($ios) hidden @endunless>
             <li><span>1</span>{{ __('card.install_ios_1') }} <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M8 7l4-4 4 4M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg></li>
             <li><span>2</span>{{ __('card.install_ios_2') }} <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/></svg></li>
             <li><span>3</span>{{ __('card.install_ios_3') }}</li>
         </ol>
-        <p class="install-android hint" data-install-android @if($ios) hidden @endif>{{ __('card.install_android') }}</p>
+        <p class="install-android hint" data-install-android hidden>{{ __('card.install_android') }}</p>
         <p class="install-done" data-install-done hidden>✓ {{ __('card.install_done') }}</p>
     </section>
 
@@ -224,8 +224,8 @@
 
     @if ($shop->canPush())
         <section class="push" data-push hidden
-                 data-key="{{ config('fidelite.push.public_key') }}" data-sw="{{ asset('sw.js') }}"
-                 data-url="{{ route('card.push', [$shop->slug, $customer->token]) }}" data-csrf="{{ csrf_token() }}"
+                 data-key="{{ config('fidelite.push.public_key') }}" data-sw="{{ asset('sw.js') }}" data-scope="{{ $customer->cardUrl() }}"
+                 data-url="{{ route('card.push', [$shop->slug, $customer->token]) }}" data-log="{{ route('card.push.log', [$shop->slug, $customer->token]) }}" data-csrf="{{ csrf_token() }}"
                  data-welcome="{{ __('card.push_welcome', ['shop' => $shop->name]) }}" data-title="{{ $shop->name }}">
             <div class="push-state" data-state="off">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
@@ -235,6 +235,8 @@
             <p class="push-state push-ok" data-state="on" hidden>🔔 {{ __('card.push_on') }} · <button type="button" class="linkish" data-push-off>{{ __('card.push_disable') }}</button></p>
             <p class="push-state hint" data-state="ios" hidden>{{ __('card.push_ios') }}</p>
             <p class="push-state hint" data-state="denied" hidden>{{ __('card.push_denied') }}</p>
+            <p class="push-state hint push-warn" data-state="dismissed" hidden>{{ __('card.push_dismissed') }}</p>
+            <p class="push-state hint push-warn" data-state="error" hidden>{{ __('card.push_error') }}</p>
         </section>
     @endif
 

@@ -32,7 +32,8 @@ class AppIconController extends Controller
             'name' => '01Fidélité · Espace commerçant',
             'short_name' => '01Fidélité',
             'start_url' => route('dashboard'),
-            'scope' => url('/'),
+            // seulement l'espace commerçant : les cartes des clients (/c/…) ne s'ouvrent jamais dans cette appli
+            'scope' => url('/dashboard'), // sans « / » final : Laravel redirige /dashboard/ vers /dashboard
             'display' => 'standalone',
             'background_color' => '#ffffff',
             'theme_color' => '#068fd9',

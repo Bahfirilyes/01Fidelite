@@ -250,7 +250,7 @@ class Customer extends Model
 
     public function scanUrl(): string
     {
-        return route('scan.show', $this->token);
+        return route('scan.short', $this->token);
     }
 
     /**
