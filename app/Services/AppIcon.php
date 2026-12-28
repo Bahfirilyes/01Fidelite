@@ -21,19 +21,22 @@ class AppIcon
         }
         $logo = self::logo($shop);
         $info = self::analyze($logo);
-        // fond blanc : les bords blancs du logo sont retirés ; logo tout blanc : seuls les bords transparents
-        $logo = self::trim($logo, ! $info['light'] && ($shop || ! $info['white'])); // un logo blanc : seuls les bords transparents sont retirés
+        // recadrage : un logo à fond transparent perd seulement ses bords transparents (ses parties blanches,
+        // ex. le « 1 » blanc de « 01 », font partie du dessin) ; un logo sur fond opaque (JPG sur blanc) perd ses bords blancs
+        $logo = self::trim($logo, ! $info['transparent']);
         $brand = self::rgb($shop?->color ?: '#068fd9');
 
         $img = imagecreatetruecolor($size, $size);
         imagesavealpha($img, true);
         imagealphablending($img, true);
 
-        if ($shop && ! $info['light']) {
-            // carte d'un commerce : fond toujours blanc, comme le logo dans l'en-tête de la carte ;
-            // logo dans le rond central (zone gardée par Android quand il découpe l'icône en cercle)
-            imagefill($img, 0, 0, imagecolorallocate($img, 255, 255, 255));
-            self::place($img, $logo, $size, 0.80, true);
+        if ($shop) {
+            // carte d'un commerce : le logo seul, sans aucun fond ajouté (il garde sa transparence),
+            // agrandi au maximum dans l'icône
+            imagealphablending($img, false);
+            imagefill($img, 0, 0, imagecolorallocatealpha($img, 0, 0, 0, 127));
+            imagealphablending($img, true);
+            self::place($img, $logo, $size, 0.96, false);
         } elseif ($info['edge']) {
             // logo avec son propre fond (carré plein) : ce fond remplit toute l'icône, le logo est agrandi au centre
             imagefill($img, 0, 0, imagecolorallocate($img, ...$info['edge']));
@@ -110,7 +113,7 @@ class AppIcon
     /**
      * Le logo a-t-il un fond plein (bords opaques d'une même couleur, pas blanche) ? Est-il clair (blanc sur transparent) ?
      *
-     * @return array{edge: ?array{0:int,1:int,2:int}, light: bool, white: bool}
+     * @return array{edge: ?array{0:int,1:int,2:int}, transparent: bool, light: bool, white: bool}
      */
     private static function analyze(\GdImage $logo): array
     {
@@ -165,6 +168,7 @@ class AppIcon
 
         return [
             'edge' => $edge,
+            'transparent' => $transparentBorder,
             'light' => $light,
             // parties blanches (au moins 8 % du dessin) sur fond transparent : invisibles sur un rond blanc
             'white' => ! $edge && ! $light && $transparentBorder && $n > 0 && $white / $n >= 0.08,
@@ -179,7 +183,7 @@ class AppIcon
     /** Version de l'icône pour l'adresse (change quand le logo ou la couleur change : le téléphone recharge l'image). */
     public static function version(?Shop $shop): string
     {
-        return substr(md5(($shop?->logo_path ?? '').'|'.($shop?->color ?? '').'|'.($shop?->logo_path ? '' : mb_substr((string) $shop?->name, 0, 1)).'|5'), 0, 8);
+        return substr(md5(($shop?->logo_path ?? '').'|'.($shop?->color ?? '').'|'.($shop?->logo_path ? '' : mb_substr((string) $shop?->name, 0, 1)).'|7'), 0, 8);
     }
 
     private static function logo(?Shop $shop): \GdImage

@@ -234,7 +234,8 @@ class CardController extends Controller
             'background_color' => '#ffffff',
             'theme_color' => $shop->color,
             // icônes aux vraies dimensions : Chrome refuse l'installation si la taille annoncée ne correspond pas
-            'icons' => [$icon(192, 'any'), $icon(512, 'any'), $icon(512, 'maskable')],
+            // icône sans fond : pas de version « maskable » (Android la découperait et remplirait le fond)
+            'icons' => $shop->logo_path ? [$icon(192, 'any'), $icon(512, 'any')] : [$icon(192, 'any'), $icon(512, 'any'), $icon(512, 'maskable')],
         ], 200, ['Content-Type' => 'application/manifest+json'], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
     }
 
