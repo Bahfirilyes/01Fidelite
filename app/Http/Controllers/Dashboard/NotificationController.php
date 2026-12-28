@@ -43,27 +43,27 @@ class NotificationController extends Controller
             $customer = $shop->customers()->reachable()->findOrFail($data['to'])->setRelation('shop', $shop);
             $today = $shop->pushMessages()->where('customer_id', $customer->id)->where('kind', 'one')->where('created_at', '>=', today())->count();
             if ($today >= self::PER_CUSTOMER_PER_DAY) {
-                return back()->withInput()->with('error', "Vous avez déjà envoyé ".self::PER_CUSTOMER_PER_DAY." messages à {$customer->name} aujourd'hui.");
+                return back()->withInput()->with('error', __('Vous avez déjà envoyé :n messages à :name aujourd\'hui.', ['n' => self::PER_CUSTOMER_PER_DAY, 'name' => $customer->name]));
             }
             $sent = Push::send($customer, $shop->name, $body);
             $shop->pushMessages()->create(['customer_id' => $customer->id, 'kind' => 'one', 'title' => $shop->name, 'body' => $body, 'sent' => $sent]);
 
             return $sent
-                ? redirect()->route('notifications.index')->with('status', "Message envoyé à {$customer->name}.")
-                : redirect()->route('notifications.index')->with('error', "{$customer->name} n'a pas pu être joint : ses notifications sont peut-être désactivées.");
+                ? redirect()->route('notifications.index')->with('status', __('Message envoyé à :name.', ['name' => $customer->name]))
+                : redirect()->route('notifications.index')->with('error', __(':name n\'a pas pu être joint : ses notifications sont peut-être désactivées.', ['name' => $customer->name]));
         }
 
         if ($this->broadcastsLeft($shop) <= 0) {
-            return back()->withInput()->with('error', 'Vous avez déjà envoyé votre message du jour à tous les clients. Réessayez demain.');
+            return back()->withInput()->with('error', __('Vous avez déjà envoyé votre message du jour à tous les clients. Réessayez demain.'));
         }
         $customers = $shop->customers()->reachable()->get()->each->setRelation('shop', $shop);
         if ($customers->isEmpty()) {
-            return back()->withInput()->with('error', 'Aucun client n\'a encore activé les notifications.');
+            return back()->withInput()->with('error', __('Aucun client n\'a encore activé les notifications.'));
         }
         $sent = Push::send($customers, $shop->name, $body);
         $shop->pushMessages()->create(['kind' => 'all', 'title' => $shop->name, 'body' => $body, 'sent' => $sent]);
 
-        return redirect()->route('notifications.index')->with('status', "Message envoyé : {$sent} client(s) l'ont reçu.");
+        return redirect()->route('notifications.index')->with('status', __('Message envoyé : :n client(s) l\'ont reçu.', ['n' => $sent]));
     }
 
     public function auto(Request $request)
@@ -72,7 +72,7 @@ class NotificationController extends Controller
         abort_unless($shop->allows('push'), 403);
         $shop->update(['push_auto' => $request->boolean('push_auto')]);
 
-        return back()->with('status', $shop->push_auto ? 'Rappels automatiques activés.' : 'Rappels automatiques désactivés.');
+        return back()->with('status', __($shop->push_auto ? 'Rappels automatiques activés.' : 'Rappels automatiques désactivés.'));
     }
 
     /** Textes des rappels automatiques, écrits par le commerçant (vide = texte par défaut). */
@@ -85,7 +85,7 @@ class NotificationController extends Controller
             'texts' => ['array'],
             'texts.*' => ['array'],
             'texts.*.*' => ['nullable', 'string', 'max:160'],
-        ], [], ['texts.*.*' => 'texte']);
+        ], [], ['texts.*.*' => __('texte')]);
 
         $texts = [];
         foreach ($kinds as $kind) {
@@ -107,7 +107,7 @@ class NotificationController extends Controller
         }
         $shop->update(['push_texts' => $texts ?: null]);
 
-        return redirect()->to(route('notifications.index').'#textes')->with('status', 'Textes des rappels enregistrés.');
+        return redirect()->to(route('notifications.index').'#textes')->with('status', __('Textes des rappels enregistrés.'));
     }
 
     private function broadcastsLeft($shop): int
@@ -125,14 +125,14 @@ class NotificationController extends Controller
     {
         $demo = (new Customer(['name' => 'Amel', 'locale' => $shop->activeDefaultLocale()]))->setRelation('shop', $shop);
         $when = [
-            'ready' => config('fidelite.push.ready_after_days').' jours après avoir rempli sa carte',
-            'one_left' => config('fidelite.push.one_left_after_days').' jours après son avant-dernier tampon',
-            'absent' => 'Pas venu depuis '.config('fidelite.absent_days').' jours',
+            'ready' => __(':n jours après avoir rempli sa carte', ['n' => config('fidelite.push.ready_after_days')]),
+            'one_left' => __(':n jours après son avant-dernier tampon', ['n' => config('fidelite.push.one_left_after_days')]),
+            'absent' => __('Pas venu depuis :n jours', ['n' => config('fidelite.absent_days')]),
         ];
         $goal = $shop->goal();
         $stamps = ['ready' => $goal, 'one_left' => $goal - $shop->almostLeft(), 'absent' => $shop->isPoints() ? (int) floor($goal * 0.4) : max(1, $goal - 4)];
         if ($shop->isPoints()) {
-            $when['one_left'] = config('fidelite.push.one_left_after_days').' jours après un achat, quand il reste moins de 10 % des points';
+            $when['one_left'] = __(':n jours après un achat, quand il reste moins de 10 % des points', ['n' => config('fidelite.push.one_left_after_days')]);
         }
 
         $out = [];

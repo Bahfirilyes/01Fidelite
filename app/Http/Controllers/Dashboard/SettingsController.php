@@ -44,8 +44,8 @@ class SettingsController extends Controller
             'wallet_text' => ['nullable', 'array'],
             'wallet_text.*' => ['nullable', 'string', 'max:120'],
         ], [
-            'locales.*.in' => 'Cette langue n\'est pas incluse dans votre formule.',
-            'default_locale.in' => 'Cette langue n\'est pas incluse dans votre formule.',
+            'locales.*.in' => __('Cette langue n\'est pas incluse dans votre formule.'),
+            'default_locale.in' => __('Cette langue n\'est pas incluse dans votre formule.'),
         ], ['name' => 'nom', 'color' => 'couleur', 'latitude' => 'latitude', 'longitude' => 'longitude']);
 
         // langues cochées (ordre fr, ar, en) ; la langue par défaut en fait toujours partie :
@@ -91,9 +91,9 @@ class SettingsController extends Controller
         if ($missing) {
             $names = implode(', ', array_map(fn ($l) => config("fidelite.locales.$l"), $missing));
 
-            return back()->with('status', "Paramètres enregistrés. Pensez à écrire le cadeau en : {$names} (Ma carte de fidélité).");
+            return back()->with('status', __('Paramètres enregistrés. Pensez à écrire le cadeau en : :langs (Ma carte de fidélité).', ['langs' => $names]));
         }
 
-        return back()->with('status', 'Paramètres enregistrés.');
+        return back()->with('status', __('Paramètres enregistrés.'));
     }
 }

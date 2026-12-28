@@ -34,7 +34,7 @@ class CardSettingsController extends Controller
             'referral' => ['boolean'],
             'stamp_icon' => ['sometimes', Rule::in(array_keys(config('fidelite.stamp_icons')))],
             'theme' => ['sometimes', Rule::in(array_filter(array_keys(config('fidelite.themes')), fn ($t) => $shop->planAllowsTheme($t)))],
-        ], ['reward.*.required' => 'Indiquez le cadeau.', 'theme.in' => 'Ce thème n\'est pas inclus dans votre formule.'], ['stamps_required' => 'nombre de tampons', 'reward' => 'cadeau', 'point_step' => 'tranche en DA', 'point_value' => 'points par tranche', 'points_required' => 'points pour le cadeau', 'bonus_points' => 'points offerts']);
+        ], ['reward.*.required' => __('Indiquez le cadeau.'), 'theme.in' => __('Ce thème n\'est pas inclus dans votre formule.')], ['stamps_required' => __('nombre de tampons'), 'reward' => __('cadeau'), 'point_step' => __('tranche en DA'), 'point_value' => __('points par tranche'), 'points_required' => __('points pour le cadeau'), 'bonus_points' => __('points offerts')]);
 
         $shop->update([
             'program' => $data['program'],
@@ -52,7 +52,7 @@ class CardSettingsController extends Controller
             'stamp_icon' => ($data['stamp_icon'] ?? null) === 'logo' && ! $shop->logo_path ? $shop->stamp_icon : ($data['stamp_icon'] ?? $shop->stamp_icon),
         ]);
 
-        return back()->with('status', 'Carte de fidélité enregistrée.');
+        return back()->with('status', __('Carte de fidélité enregistrée.'));
     }
 
     public function regenerateCode(Request $request)
@@ -63,6 +63,6 @@ class CardSettingsController extends Controller
         } while ($code === $shop->stamp_code);
         $shop->update(['stamp_code' => $code]);
 
-        return back()->with('status', "Nouveau code commerçant : {$code}. L'ancien code ne fonctionne plus.");
+        return back()->with('status', __('Nouveau code commerçant : :code. L\'ancien code ne fonctionne plus.', ['code' => $code]));
     }
 }

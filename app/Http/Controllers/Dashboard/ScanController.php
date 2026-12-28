@@ -26,10 +26,10 @@ class ScanController extends Controller
         $customer = $this->find($request, $token);
         $shop = $customer->shop;
         if (! $shop->isPoints() && $customer->rewardReady()) {
-            return back()->with('error', 'Carte pleine : remettez le cadeau.');
+            return back()->with('error', __('Carte pleine : remettez le cadeau.'));
         }
         if ($customer->nextStampAt() && ! $request->boolean('force')) {
-            return back()->with('error', 'Un passage a déjà été enregistré à '.$customer->last_stamp_at->format('H:i').'. Cochez « Ajouter quand même » si c\'est une nouvelle visite.');
+            return back()->with('error', __('Un passage a déjà été enregistré à :h. Cochez « Ajouter quand même » si c\'est une nouvelle visite.', ['h' => $customer->last_stamp_at->format('H:i')]));
         }
         if ($shop->isPoints()) {
             return back()->with(...PurchaseInput::apply($request, $customer, 'scan'));
@@ -37,8 +37,8 @@ class ScanController extends Controller
         $customer->addStamp('scan');
 
         return back()->with('status', $customer->rewardReady()
-            ? "Tampon ajouté : la carte de {$customer->name} est pleine, son cadeau est prêt !"
-            : "Tampon ajouté pour {$customer->name} ({$customer->stamps}/{$customer->shop->stamps_required}).");
+            ? __('Tampon ajouté : la carte de :name est pleine, son cadeau est prêt !', ['name' => $customer->name])
+            : __('Tampon ajouté pour :name (:n/:total).', ['name' => $customer->name, 'n' => $customer->stamps, 'total' => $customer->shop->stamps_required]));
     }
 
     public function redeem(Request $request, string $token)
@@ -47,14 +47,14 @@ class ScanController extends Controller
         abort_unless($customer->rewardReady(), 422);
         $customer->redeem('scan');
 
-        return back()->with('status', "Cadeau remis à {$customer->name}.");
+        return back()->with('status', __('Cadeau remis à :name.', ['name' => $customer->name]));
     }
 
     private function find(Request $request, string $token): Customer
     {
         $shop = $request->attributes->get('shop');
-        abort_if($shop->isLocked(), 403, 'Votre essai ou votre abonnement est terminé : renouvelez-le pour continuer à donner des tampons.');
-        abort_unless($shop->acceptsScan(), 403, 'Le scan est désactivé : activez-le dans « Ma carte de fidélité ».');
+        abort_if($shop->isLocked(), 403, __('Votre essai ou votre abonnement est terminé : renouvelez-le pour continuer à donner des tampons.'));
+        abort_unless($shop->acceptsScan(), 403, __('Le scan est désactivé : activez-le dans « Ma carte de fidélité ».'));
 
         return $shop->customers()->where('token', $token)->firstOrFail()->setRelation('shop', $shop);
     }

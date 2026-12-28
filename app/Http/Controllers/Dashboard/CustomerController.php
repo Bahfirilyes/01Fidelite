@@ -54,11 +54,11 @@ class CustomerController extends Controller
             return back()->with(...PurchaseInput::apply($request, $customer, 'manual'));
         }
         if ($customer->rewardReady()) {
-            return back()->with('error', "La carte de {$customer->name} est pleine : remettez d'abord le cadeau.");
+            return back()->with('error', __('La carte de :name est pleine : remettez d\'abord le cadeau.', ['name' => $customer->name]));
         }
         $customer->addStamp('manual');
 
-        return back()->with('status', "Tampon ajouté pour {$customer->name} ({$customer->stamps}/{$customer->shop->stamps_required}).");
+        return back()->with('status', __('Tampon ajouté pour :name (:n/:total).', ['name' => $customer->name, 'n' => $customer->stamps, 'total' => $customer->shop->stamps_required]));
     }
 
     public function redeem(Request $request, Customer $customer)
@@ -67,7 +67,7 @@ class CustomerController extends Controller
         abort_unless($customer->rewardReady(), 422);
         $customer->redeem('manual');
 
-        return back()->with('status', "Cadeau remis à {$customer->name}. Sa nouvelle carte commence.");
+        return back()->with('status', __('Cadeau remis à :name. Sa nouvelle carte commence.', ['name' => $customer->name]));
     }
 
     /** Ouvre WhatsApp avec un message prêt à envoyer, et note la relance. */
@@ -96,14 +96,14 @@ class CustomerController extends Controller
         $customer = $this->own($request, $customer);
         $customer->delete();
 
-        return back()->with('status', "Carte de {$customer->name} supprimée.");
+        return back()->with('status', __('Carte de :name supprimée.', ['name' => $customer->name]));
     }
 
     private function own(Request $request, Customer $customer): Customer
     {
         $shop = $request->attributes->get('shop');
         abort_unless($customer->shop_id === $shop->id, 404);
-        abort_if($shop->isLocked(), 403, 'Votre essai ou votre abonnement est terminé : renouvelez-le pour continuer à donner des tampons.');
+        abort_if($shop->isLocked(), 403, __('Votre essai ou votre abonnement est terminé : renouvelez-le pour continuer à donner des tampons.'));
 
         return $customer->setRelation('shop', $shop);
     }

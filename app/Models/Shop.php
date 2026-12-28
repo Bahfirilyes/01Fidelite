@@ -321,6 +321,12 @@ class Shop extends Model
      * Icône carrée du commerce (écran d'accueil, notifications, affiche).
      * Les logos envoyés avant la création des icônes retombent sur le logo lui-même.
      */
+    /** Icône carrée d'écran d'accueil (couleur du commerce, logo centré), 180, 192 ou 512 px. */
+    public function appIconUrl(int $size = 192): string
+    {
+        return route('card.icon', [$this, $size, \App\Services\AppIcon::version($this)]);
+    }
+
     public function iconUrl(): ?string
     {
         if (! $this->logo_path) {

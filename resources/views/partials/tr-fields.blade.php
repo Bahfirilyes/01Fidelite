@@ -23,6 +23,6 @@
         @endforeach
     </div>
     @if (count($enabled) < count($locales))
-        <p class="hint">Les langues grisées ne sont pas activées sur votre carte (voir Paramètres).</p>
+        <p class="hint">{{ __('Les langues grisées ne sont pas activées sur votre carte (voir Paramètres).') }}</p>
     @endif
 </fieldset>

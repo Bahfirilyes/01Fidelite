@@ -152,7 +152,7 @@
     {{-- Installer la carte sur l'écran d'accueil (Android : bouton natif si le navigateur le propose ; iPhone : 3 gestes) --}}
     <section class="install" data-install data-sw="{{ asset('sw.js') }}">
         <div class="install-head">
-            <img src="{{ $shop->iconUrl() ?? asset('img/apple-touch-icon.png') }}" alt="" width="48" height="48">
+            <img src="{{ $shop->appIconUrl(192) }}" alt="" width="48" height="48">
             <div><b>{{ __('card.install_title') }}</b><p>{{ __('card.install_text', ['shop' => $shop->name]) }}</p></div>
         </div>
         <button type="button" class="btn install-btn" data-install-btn hidden>{{ __('card.install_btn') }}</button>

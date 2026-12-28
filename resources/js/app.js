@@ -21,13 +21,16 @@ document.addEventListener('click', (e) => {
     if (btn) document.getElementById('side').classList.toggle('max-lg:hidden');
 });
 
+// Textes traduits (window.I18N, dans la langue de l'espace) : tr('cle', { n: 3 }) remplace :n
+const tr = (key, vars = {}) => Object.entries(vars).reduce((s, [k, v]) => s.split(':' + k).join(v), (window.I18N || {})[key] || key);
+
 // Copier un lien : <button data-copy="texte">
 document.addEventListener('click', async (e) => {
     const btn = e.target.closest('[data-copy]');
     if (!btn) return;
     await navigator.clipboard.writeText(btn.dataset.copy);
     const old = btn.textContent;
-    btn.textContent = 'Copié';
+    btn.textContent = tr('copied');
     setTimeout(() => (btn.textContent = old), 1500);
 });
 
@@ -62,7 +65,7 @@ if (stampPreview) {
             }
             return el;
         }));
-        stampPreview.nextElementSibling.textContent = `${done} / ${n} tampons · le ${n}e tampon est le cadeau`;
+        stampPreview.nextElementSibling.textContent = tr('stamps_preview', { done, n });
     };
     count.addEventListener('change', render);
     document.querySelectorAll('[data-stamp-icon]').forEach((r) => r.addEventListener('change', render));
@@ -84,8 +87,8 @@ if (programs.length) {
         const val = Number(document.getElementById('point_value').value) || 0;
         const goal = Number(document.getElementById('points_required').value) || 0;
         out.textContent = step && val && goal
-            ? `${fmt(step)} DA = ${fmt(val)} point${val > 1 ? 's' : ''} · cadeau à ${fmt(goal)} points, soit ${fmt(Math.ceil(goal / val) * step)} DA d'achats.`
-            : 'Renseignez les trois champs.';
+            ? tr('pt_example', { step: fmt(step), val: fmt(val), goal: fmt(goal), amount: fmt(Math.ceil(goal / val) * step) })
+            : tr('pt_fill');
     };
     programs.forEach((r) => r.addEventListener('change', sync));
     document.querySelectorAll('[data-pt]').forEach((i) => i.addEventListener('input', example));
@@ -125,8 +128,44 @@ document.addEventListener('click', (e) => {
     const fill = e.target.closest('[data-fill-default]');
     if (fill) {
         const t = document.querySelector(fill.dataset.fillDefault);
-        if (!t.value.trim()) t.value = t.placeholder;
+        t.value = t.placeholder; // remet le texte proposé
         t.focus();
         t.dispatchEvent(new Event('input', { bubbles: true }));
     }
 });
+
+// Installer l'espace commerçant sur le téléphone (Paramètres)
+const appInstall = document.querySelector('[data-app-install]');
+if (appInstall) {
+    const q = (s) => appInstall.querySelector(s);
+    const done = () => {
+        q('[data-app-btn]').hidden = true;
+        q('[data-app-help]').hidden = true;
+        q('[data-app-text]').hidden = true;
+        q('[data-app-done]').hidden = false;
+    };
+    if (matchMedia('(display-mode: standalone)').matches || navigator.standalone === true) done();
+    let deferred = null;
+    window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferred = e;
+    });
+    q('[data-app-btn]').addEventListener('click', async () => {
+        // Chrome propose l'installation : sa fenêtre s'ouvre ; sinon (iPhone, autre navigateur) on montre les gestes
+        if (!deferred) {
+            q('[data-app-help]').hidden = false;
+            return;
+        }
+        // la fenêtre de Chrome ne s'ouvre qu'une fois : un second clic montre les gestes
+        const e = deferred;
+        deferred = null;
+        try {
+            await e.prompt();
+            if ((await e.userChoice).outcome === 'accepted') done();
+        } catch {
+            q('[data-app-help]').hidden = false;
+        }
+    });
+    window.addEventListener('appinstalled', done);
+    if ('serviceWorker' in navigator && appInstall.dataset.sw) navigator.serviceWorker.register(appInstall.dataset.sw).catch(() => {});
+}

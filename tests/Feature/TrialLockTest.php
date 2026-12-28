@@ -31,7 +31,7 @@ class TrialLockTest extends TestCase
         $this->assertFalse($shop->isOnline());
         $this->get($customer->cardUrl())->assertStatus(503);
 
-        $this->actingAs($shop->owner)->get('/dashboard')->assertSee('Essai gratuit terminé', false)->assertSee('3 500 DA/an', false);
+        $this->actingAs($shop->owner)->get('/dashboard')->assertSee('انتهت التجربة المجانية', false)->assertSee('3 500 دج/سنة', false);
         $this->actingAs($shop->owner)->post("/dashboard/clients/{$customer->id}/stamp")->assertForbidden();
 
         // payé : tout revient

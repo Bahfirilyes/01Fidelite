@@ -22,7 +22,7 @@ class PasswordChangeTest extends TestCase
     public function test_la_page_demande_le_mot_de_passe_actuel(): void
     {
         $this->actingAs($this->owner())->get(route('access.edit'))
-            ->assertOk()->assertSee('Mot de passe actuel')->assertSee('Nouveau mot de passe');
+            ->assertOk()->assertSee('كلمة السر الحالية')->assertSee('كلمة السر الجديدة');
     }
 
     public function test_mauvais_mot_de_passe_actuel_refuse(): void

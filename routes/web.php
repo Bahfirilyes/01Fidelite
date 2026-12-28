@@ -3,7 +3,9 @@
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\Auth\SsoController;
+use App\Http\Controllers\AppIconController;
 use App\Http\Controllers\CardController;
+use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\Dashboard\CardSettingsController;
 use App\Http\Controllers\Dashboard\CustomerController;
 use App\Http\Controllers\Dashboard\HomeController;
@@ -34,6 +36,14 @@ Route::prefix('c/{shop:slug}')->name('card.')->group(function () {
     Route::get('/k/{token}/wallet/google', [WalletController::class, 'google'])->middleware('throttle:10,1,wallet')->name('wallet.google');
     Route::get('/k/{token}/wallet/apple', [WalletController::class, 'apple'])->middleware('throttle:10,1,wallet')->name('wallet.apple');
 });
+
+// Langue de l'espace commerçant (arabe par défaut)
+Route::post('/langue/{locale}', LocaleController::class)->name('locale');
+
+// Icônes d'écran d'accueil (carte d'un commerce, espace commerçant)
+Route::get('/icone/{shop:slug}/{size}-{version}.png', [AppIconController::class, 'shop'])->whereNumber('size')->name('card.icon');
+Route::get('/icone/app-{size}.png', [AppIconController::class, 'app'])->whereNumber('size')->name('app.icon');
+Route::get('/app.webmanifest', [AppIconController::class, 'manifest'])->name('app.manifest');
 
 // Images des cartes Wallet (téléchargées par Google)
 Route::get('/wallet/strip/{token}/{version}.png', [WalletController::class, 'strip'])->name('wallet.strip');

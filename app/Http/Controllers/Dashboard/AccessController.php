@@ -31,7 +31,7 @@ class AccessController extends Controller
             'current_password' => $placeholder ? ['nullable'] : ['required', 'current_password'],
             'email' => [$placeholder && ! $needsEmail ? 'nullable' : 'required', 'email', 'max:190', Rule::unique('users', 'email')->ignore($user->id)],
             'password' => ['required', 'confirmed', Password::min(8)],
-        ], ['current_password.current_password' => 'Le mot de passe actuel est incorrect.'], ['password' => 'nouveau mot de passe', 'current_password' => 'mot de passe actuel']);
+        ], ['current_password.current_password' => __('Le mot de passe actuel est incorrect.')], ['password' => __('nouveau mot de passe'), 'current_password' => __('mot de passe actuel')]);
 
         $user->update([
             'password' => $data['password'],
@@ -39,8 +39,8 @@ class AccessController extends Controller
         ]);
 
         if ($placeholder) {
-            return redirect()->route('card.edit')->with('status', 'Mot de passe enregistré. Choisissez maintenant votre cadeau, puis imprimez votre affiche QR.');
+            return redirect()->route('card.edit')->with('status', __('Mot de passe enregistré. Choisissez maintenant votre cadeau, puis imprimez votre affiche QR.'));
         }
-        return back()->with('status', 'Mot de passe modifié. Utilisez-le à votre prochaine connexion.');
+        return back()->with('status', __('Mot de passe modifié. Utilisez-le à votre prochaine connexion.'));
     }
 }

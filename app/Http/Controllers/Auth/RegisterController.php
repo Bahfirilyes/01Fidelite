@@ -51,7 +51,7 @@ class RegisterController extends Controller
             'stamps' => ['nullable', 'integer', 'min:3', 'max:20'],
             'reward' => ['nullable', 'string', 'max:80'],
             'lang' => ['nullable', Rule::in(['fr', 'ar', 'en'])],
-        ], [], ['shop' => 'nom du commerce', 'activity' => 'activité', 'name' => 'votre nom']);
+        ], [], ['shop' => __('nom du commerce'), 'activity' => __('activité'), 'name' => __('votre nom')]);
 
         $user = $factory->create([
             'shop' => $data['shop'],
@@ -69,6 +69,6 @@ class RegisterController extends Controller
         Auth::login($user);
         $request->session()->regenerate();
 
-        return redirect()->route('card.edit')->with('status', 'Bienvenue ! Choisissez votre cadeau et le nombre de tampons, puis imprimez votre affiche QR.');
+        return redirect()->route('card.edit')->with('status', __('Bienvenue ! Choisissez votre cadeau et le nombre de tampons, puis imprimez votre affiche QR.'));
     }
 }

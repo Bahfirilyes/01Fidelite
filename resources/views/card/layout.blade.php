@@ -9,7 +9,7 @@
     <title>{{ $shop->name }} · {{ __('card.join_title') }}</title>
     @stack('head')
     <link rel="icon" href="{{ $shop->iconUrl() ?? asset('img/favicon.png') }}">
-    <link rel="apple-touch-icon" href="{{ $shop->iconUrl() ?? asset('img/apple-touch-icon.png') }}">
+    <link rel="apple-touch-icon" href="{{ $shop->appIconUrl(180) }}">
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link href="https://fonts.bunny.net/css?family={{ $themeFonts ?? 'plus-jakarta-sans:400,600,700,800|cairo:400,600,700,800' }}&display=swap" rel="stylesheet">
     @vite(['resources/css/card.css', 'resources/js/card.js'])

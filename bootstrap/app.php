@@ -17,7 +17,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'shop' => \App\Http\Middleware\EnsureShop::class,
         ]);
         $middleware->redirectUsersTo(fn () => route('dashboard'));
-        $middleware->web(append: [\App\Http\Middleware\RunDailyTasks::class]);
+        $middleware->web(append: [\App\Http\Middleware\PanelLocale::class, \App\Http\Middleware\RunDailyTasks::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

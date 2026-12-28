@@ -206,9 +206,10 @@ class CardController extends Controller
     public function manifest(Shop $shop, string $token)
     {
         $customer = $this->customer($shop, $token);
-        $icon = $shop->iconUrl() ?? asset('img/apple-touch-icon.png');
+        $icon = fn (int $s, string $purpose) => ['src' => $shop->appIconUrl($s), 'sizes' => "{$s}x{$s}", 'type' => 'image/png', 'purpose' => $purpose];
 
         return response()->json([
+            'id' => $customer->cardUrl(),
             'name' => $shop->name,
             'short_name' => mb_substr($shop->name, 0, 12),
             'start_url' => $customer->cardUrl(),
@@ -216,8 +217,9 @@ class CardController extends Controller
             'display' => 'standalone',
             'background_color' => '#ffffff',
             'theme_color' => $shop->color,
-            'icons' => [['src' => $icon, 'sizes' => '180x180 192x192 512x512', 'purpose' => 'any']],
-        ], 200, ['Content-Type' => 'application/manifest+json']);
+            // icônes aux vraies dimensions : Chrome refuse l'installation si la taille annoncée ne correspond pas
+            'icons' => [$icon(192, 'any'), $icon(512, 'any'), $icon(512, 'maskable')],
+        ], 200, ['Content-Type' => 'application/manifest+json'], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
     }
 
     /* ---------- Outils ---------- */
