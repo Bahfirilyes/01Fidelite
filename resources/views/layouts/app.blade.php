@@ -39,14 +39,11 @@
         @endisset
         <nav class="flex flex-col gap-1 p-4">
             @isset($shop)
-                <a href="{{ route('dashboard') }}" class="nav-link {{ request()->routeIs('dashboard') ? 'on' : '' }}">{{ __('Tableau de bord') }}</a>
+                <a href="{{ route('dashboard') }}" class="nav-link {{ request()->routeIs('dashboard', 'scan.*') ? 'on' : '' }}">{{ __('Tableau de bord') }}</a>
                 <a href="{{ route('customers.index') }}" class="nav-link {{ request()->routeIs('customers.*') ? 'on' : '' }}">{{ __('Clients') }}</a>
                 <a href="{{ route('notifications.index') }}" class="nav-link {{ request()->routeIs('notifications.*') ? 'on' : '' }}">{{ __('Notifications') }}</a>
-                <a href="{{ route('scan.index') }}" class="nav-link {{ request()->routeIs('scan.*') ? 'on' : '' }}">{{ __('Scanner une carte') }}</a>
                 <a href="{{ route('card.edit') }}" class="nav-link {{ request()->routeIs('card.edit') ? 'on' : '' }}">{{ __('Ma carte de fidélité') }}</a>
-                <a href="{{ route('poster.index') }}" class="nav-link {{ request()->routeIs('poster.*') ? 'on' : '' }}">{{ __('Affiche QR code') }}</a>
                 <a href="{{ route('settings.edit') }}" class="nav-link {{ request()->routeIs('settings.*') ? 'on' : '' }}">{{ __('Paramètres') }}</a>
-                <a href="{{ route('access.edit') }}" class="nav-link {{ request()->routeIs('access.*') ? 'on' : '' }}">{{ __('Mot de passe et accès') }}</a>
                 <a href="{{ $shop->publicUrl() }}" target="_blank" rel="noopener" class="nav-link">{{ __('Voir la page client') }} ↗</a>
             @endisset
         </nav>
@@ -65,7 +62,7 @@
 
         @if (session('portal'))
             <div class="sticky top-0 z-40 flex items-center gap-3 bg-navy px-4 py-2 text-sm font-semibold text-white max-lg:top-16">
-                <a href="{{ rtrim(config('services.admin_api.admin_url'), '/') }}/espace" class="inline-flex items-center gap-1.5 rounded-lg bg-white/10 px-3 py-1 hover:bg-white/20">{{ __('Mon espace 01Solutions') }}</a>
+                <a href="{{ rtrim(config('services.admin_api.admin_url'), '/') }}/espace" class="inline-flex items-center gap-1.5 rounded-lg bg-white/10 px-3 py-1 hover:bg-white/20">{{ __('Mon espace 01Consulting') }}</a>
                 <span class="text-[#b9c8de] max-sm:hidden">{{ __('Tous vos produits avec un seul compte') }}</span>
             </div>
         @endif
@@ -80,7 +77,7 @@
                 @if (! $shop->is_active)
                     <div class="mb-6 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"><b>{{ __('Compte suspendu.') }}</b> {{ __('Vos clients ne peuvent plus utiliser leur carte. Contactez :vendor.', ['vendor' => config('fidelite.vendor_name')]) }}</div>
                 @elseif ($shop->isLocked())
-                    <div class="mb-6 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"><b>{{ __($shop->paidOnce() ? 'Abonnement terminé le :date.' : 'Essai gratuit terminé le :date.', ['date' => $shop->expires_at->format('d/m/Y')]) }}</b> {{ __('Vos clients ne peuvent plus utiliser leur carte et vous ne pouvez plus donner de tampons. Tout est conservé : activez l\'Essentiel (:ess DA/an) ou le Pro (:pro DA/an) pour tout retrouver.', ['ess' => number_format(config('fidelite.plans.essentiel.price'), 0, ',', ' '), 'pro' => number_format(config('fidelite.plans.pro.price'), 0, ',', ' ')]) }} @include('partials.renew-link')</div>
+                    <div class="mb-6 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"><b>{{ __($shop->paidOnce() ? 'Abonnement terminé le :date.' : 'Essai gratuit terminé le :date.', ['date' => $shop->expires_at->format('d/m/Y')]) }}</b> {{ __('Vos clients ne peuvent plus utiliser leur carte et vous ne pouvez plus donner de tampons. Tout est conservé : activez l\'Essentiel (:ess DA/an) ou le Pro (:pro DA/an) pour tout retrouver.', ['ess' => number_format(config('fidelite.plans.essentiel.price'), 0, ',', "\u{00A0}"), 'pro' => number_format(config('fidelite.plans.pro.price'), 0, ',', "\u{00A0}")]) }} @include('partials.renew-link')</div>
                 @elseif ($shop->isExpired() && $shop->plan !== config('fidelite.fallback_plan'))
                     <div class="mb-6 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900"><b>{{ __('Abonnement expiré le :date.', ['date' => $shop->expires_at->format('d/m/Y')]) }}</b> {{ __('Vous êtes passé en formule :plan : les cartes restent valables, mais les nouvelles inscriptions sont limitées.', ['plan' => __($shop->planName())]) }} @include('partials.renew-link')</div>
                 @elseif ($shop->expiresSoon())

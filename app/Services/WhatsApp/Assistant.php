@@ -245,7 +245,7 @@ class Assistant
             ."**Il a déjà une carte** : « {$shop->name} », {$source}, formule {$plan}{$until}, {$customers} client(s) inscrit(s).\n"
             ."- Ne lui propose jamais de créer une carte et n'écris jamais la ligne [[CARTE: …]] : il en a déjà une.\n"
             ."- Aide-le à s'en servir : il se connecte sur ".route('login')." (e-mail ou numéro WhatsApp, et son mot de passe), "
-            ."puis menu « Affiche QR code » pour imprimer son affiche QR (A4, A5 ou A6) et la poser à la caisse. "
+            ."puis menu « Paramètres », section « Affiche QR code », pour imprimer son affiche QR (A4, A5 ou A6) et la poser à la caisse. "
             .($customers === 0 ? "Il n'a encore aucun client : le plus utile est de l'aider à poser l'affiche et à inscrire ses premiers clients.\n" : "\n")
             .'- Mot de passe oublié : dis-lui que l\'équipe le lui renvoie ici très vite.';
     }

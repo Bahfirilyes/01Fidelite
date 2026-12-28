@@ -37,7 +37,7 @@ class NotificationController extends Controller
             'body' => ['required', 'string', 'max:160'],
             'to' => ['nullable', 'integer'],
         ], [], ['body' => 'message']);
-        $body = trim($data['body']);
+        $body = \App\Support\Bidi::auto(trim($data['body']));
 
         if (! empty($data['to'])) {
             $customer = $shop->customers()->reachable()->findOrFail($data['to'])->setRelation('shop', $shop);

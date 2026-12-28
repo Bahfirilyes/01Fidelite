@@ -85,7 +85,7 @@ class FlashOffer
         if (! self::active() || ! ($o = self::summary())) {
             return "Aucune offre limitée en cours : n'en invente pas.";
         }
-        $f = fn ($n) => number_format($n, 0, ',', ' ');
+        $f = fn ($n) => number_format($n, 0, ',', "\u{00A0}");
         $date = '';
         if ($o['until']) {
             $months = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];

@@ -209,9 +209,9 @@ return [
     ],
 
     // Lien vers le site commercial
-    'vendor_name' => env('FIDELITE_VENDOR', '01Solutions'),
+    'vendor_name' => env('FIDELITE_VENDOR', '01Consulting'),
     'vendor_url' => env('FIDELITE_VENDOR_URL', 'http://localhost/dolidz-site/'),
-    // WhatsApp de 01Solutions (format 213XXXXXXXXX) : bouton « Renouveler » côté commerçant
+    // WhatsApp de 01Consulting (format 213XXXXXXXXX) : bouton « Renouveler » côté commerçant
     'vendor_whatsapp' => env('FIDELITE_VENDOR_WHATSAPP'),
 
     // rappels d'échéance envoyés par e-mail au commerçant, N jours avant (0 = le jour même)

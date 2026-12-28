@@ -1,9 +1,10 @@
-@extends('layouts.app', ['title' => 'Mot de passe et accès'])
-@section('content')
-<h1 class="text-3xl font-extrabold text-navy">{{ __('Mot de passe et accès') }}</h1>
-<p class="mt-1 text-muted">{{ __('Votre e-mail de connexion et votre mot de passe.') }}</p>
-<form method="post" action="{{ route('access.update') }}" class="card mt-8 grid max-w-xl gap-5 p-6">
+{{-- Mot de passe et accès (dans Paramètres) : formulaire séparé, envoyé à access.update --}}
+<form method="post" action="{{ route('access.update') }}" class="card grid gap-5 p-6" id="acces">
     @csrf @method('put')
+    <div>
+        <h2 class="font-extrabold text-navy">{{ __('Mot de passe et accès') }}</h2>
+        <p class="mt-1 text-sm text-muted">{{ __('Votre e-mail de connexion et votre mot de passe.') }}</p>
+    </div>
     @if ($needsEmail ?? false)
         <p class="text-sm text-muted">{{ __('Ajoutez votre e-mail : avec ce mot de passe, il vous servira à vous connecter plus tard.') }}</p>
     @elseif ($shop->whatsapp)
@@ -31,6 +32,5 @@
         <label class="label" for="password_confirmation">{{ __('Confirmez le mot de passe') }}</label>
         <input class="input" id="password_confirmation" name="password_confirmation" type="password" required minlength="8" autocomplete="new-password">
     </div>
-    <button class="btn">{{ __('Enregistrer') }}</button>
+    <div><button class="btn">{{ __('Enregistrer') }}</button></div>
 </form>
-@endsection

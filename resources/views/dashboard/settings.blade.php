@@ -1,6 +1,9 @@
 @extends('layouts.app', ['title' => 'Paramètres'])
 @section('content')
 <h1 class="text-3xl font-extrabold text-navy">{{ __('Paramètres') }}</h1>
+{{-- compte créé sur WhatsApp sans mot de passe choisi : l'accès d'abord --}}
+@if ($placeholder)<div class="mt-6">@include('partials.access-section')</div>@endif
+<div class="mt-6">@include('partials.poster-section')</div>
 <div class="mt-6">@include('partials.install-app')</div>
 <div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[1fr_320px]">
     <form method="post" action="{{ route('settings.update') }}" enctype="multipart/form-data" class="grid content-start gap-6">
@@ -156,4 +159,5 @@
         @include('partials.plan-card')
     </aside>
 </div>
+@unless ($placeholder)<div class="mt-6 max-w-xl">@include('partials.access-section')</div>@endunless
 @endsection

@@ -73,7 +73,7 @@ class Wallet
         $locale = self::locale($customer);
         $text = trim((string) ($shop->wallet_text[$locale] ?? '')) ?: self::defaultNearText($locale);
 
-        return mb_substr(trim(strtr($text, [
+        return mb_substr(trim(\App\Support\Bidi::forLocale(strtr($text, [
             '{prénom}' => $customer->name,
             '{prenom}' => $customer->name,
             '{tampons}' => (string) $customer->balance(),
@@ -81,7 +81,7 @@ class Wallet
             '{reste}' => (string) $customer->stampsLeft(),
             '{cadeau}' => (string) $shop->tr('reward', $locale, $shop->activeDefaultLocale()),
             '{commerce}' => $shop->name,
-        ])), 0, 120);
+        ]), $locale)), 0, 120);
     }
 
     public static function defaultNearText(string $locale): string

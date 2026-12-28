@@ -34,7 +34,7 @@ class SubscriptionExpiring extends Notification
             ->line($r->free_fallback
                 ? "Après cette date, votre commerce repassera sur la formule gratuite : les cartes de vos clients restent valables, mais les nouvelles inscriptions seront limitées et les options payantes désactivées. Vos clients et leurs tampons sont conservés."
                 : "Après cette date, les cartes de vos clients seront bloquées jusqu'au renouvellement. Vos clients et leurs tampons sont conservés.")
-            ->line('Tarifs : Essentiel '.number_format(config('fidelite.plans.essentiel.price'), 0, ',', ' ').' DA par an, Pro '.number_format(config('fidelite.plans.pro.price'), 0, ',', ' ').' DA par an.')
+            ->line('Tarifs : Essentiel '.number_format(config('fidelite.plans.essentiel.price'), 0, ',', "\u{00A0}").' DA par an, Pro '.number_format(config('fidelite.plans.pro.price'), 0, ',', "\u{00A0}").' DA par an.')
             ->line("Pour renouveler, contactez {$vendor} :");
 
         if ($wa = config('fidelite.vendor_whatsapp')) {

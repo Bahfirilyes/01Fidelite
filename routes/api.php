@@ -6,7 +6,7 @@ use App\Http\Controllers\AppleWalletServiceController;
 use App\Http\Middleware\AdminApiToken;
 use Illuminate\Support\Facades\Route;
 
-// API d'administration, appelée par l'admin central 01Solutions
+// API d'administration, appelée par l'admin central 01Consulting
 Route::middleware(AdminApiToken::class)->prefix('admin')->group(function () {
     Route::get('/meta', [AccountController::class, 'meta']);
     Route::get('/accounts', [AccountController::class, 'index']);

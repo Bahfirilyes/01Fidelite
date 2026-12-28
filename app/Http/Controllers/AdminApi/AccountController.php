@@ -12,7 +12,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 /**
- * API d'administration (contrat commun aux produits 01Solutions) : comptes clients.
+ * API d'administration (contrat commun aux produits 01Consulting) : comptes clients.
  * Appelée uniquement par l'admin central, avec le jeton ADMIN_API_TOKEN.
  */
 class AccountController extends Controller
@@ -195,7 +195,7 @@ class AccountController extends Controller
     }
 
     /** Lien de connexion à usage unique (2 minutes) vers l'espace du commerçant. */
-    /** Un seul compte (espace client 01Solutions : cartes « Mes produits »). */
+    /** Un seul compte (espace client 01Consulting : cartes « Mes produits »). */
     public function show(Shop $shop)
     {
         return ['account' => $this->present($shop)];
@@ -203,7 +203,7 @@ class AccountController extends Controller
 
     /**
      * Lien de connexion signé (2 min, usage unique) au tableau de bord du client.
-     * portal=1 : ouvert par le client lui-même depuis son espace 01Solutions (pas de bandeau « mode administrateur »).
+     * portal=1 : ouvert par le client lui-même depuis son espace 01Consulting (pas de bandeau « mode administrateur »).
      */
     public function impersonate(Request $request, Shop $shop)
     {

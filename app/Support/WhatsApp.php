@@ -23,6 +23,6 @@ class WhatsApp
 
     public static function link(string $number, string $text = ''): string
     {
-        return 'https://wa.me/'.$number.($text !== '' ? '?text='.rawurlencode($text) : '');
+        return 'https://wa.me/'.$number.($text !== '' ? '?text='.rawurlencode(Bidi::auto($text)) : '');
     }
 }

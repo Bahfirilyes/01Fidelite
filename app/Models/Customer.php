@@ -298,16 +298,38 @@ class Customer extends Model
         $locale = in_array($this->locale, $shop->activeLocales(), true) ? $this->locale : $shop->activeDefaultLocale();
         $text = trim((string) ($shop->push_texts[$kind][$locale] ?? '')) ?: self::defaultAutoText($kind, $locale, $shop->isPoints());
 
-        return trim(strtr($text, [
+        return trim(\App\Support\Bidi::forLocale(strtr($text, [
             '{prénom}' => $this->name,
             '{prenom}' => $this->name,
             '{tampons}' => (string) $this->balance(),
             '{points}' => (string) $this->balance(),
             '{total}' => (string) $shop->goal(),
-            '{reste_da}' => number_format($this->amountLeft(), 0, ',', ' '),
+            '{reste_da}' => number_format($this->amountLeft(), 0, ',', "\u{00A0}"),
             '{cadeau}' => $shop->tr('reward', $locale, $shop->activeDefaultLocale()),
             '{commerce}' => $shop->name,
-        ]));
+            // mêmes variables écrites en arabe
+            '{الاسم}' => $this->name,
+            '{الطوابع}' => (string) $this->balance(),
+            '{النقاط}' => (string) $this->balance(),
+            '{المطلوب}' => (string) $shop->goal(),
+            '{الباقي}' => number_format($this->amountLeft(), 0, ',', "\u{00A0}"),
+            '{الهدية}' => $shop->tr('reward', $locale, $shop->activeDefaultLocale()),
+            '{المحل}' => $shop->name,
+        ]), $locale));
+    }
+
+    /** Nom arabe d'une variable (les textes arabes s'écrivent avec {الاسم}, {الطوابع}… ; les noms français marchent aussi). */
+    public static function arToken(string $token, bool $points = false): string
+    {
+        return match ($token) {
+            '{prénom}' => '{الاسم}',
+            '{tampons}' => $points ? '{النقاط}' : '{الطوابع}',
+            '{total}' => '{المطلوب}',
+            '{reste_da}' => '{الباقي}',
+            '{cadeau}' => '{الهدية}',
+            '{commerce}' => '{المحل}',
+            default => $token,
+        };
     }
 
     /** Texte par défaut d'un rappel, avec les variables {…} (sert aussi d'exemple dans le formulaire). */
@@ -315,7 +337,12 @@ class Customer extends Model
     {
         $key = $points ? 'card.auto_'.$kind.'_points' : 'card.auto_'.$kind;
 
-        return strtr(__($key, [], $locale), [':name' => '{prénom}', ':n' => '{tampons}', ':total' => '{total}', ':reward' => '{cadeau}', ':da' => '{reste_da}']);
+        $tokens = [':name' => '{prénom}', ':n' => '{tampons}', ':total' => '{total}', ':reward' => '{cadeau}', ':da' => '{reste_da}'];
+        if ($locale === 'ar') {
+            $tokens = array_map(fn ($t) => self::arToken($t, $points), $tokens);
+        }
+
+        return strtr(__($key, [], $locale), $tokens);
     }
 
     /** Client à relancer : absent depuis longtemps, ou à un tampon du cadeau. */

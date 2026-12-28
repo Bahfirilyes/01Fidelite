@@ -28,6 +28,6 @@ final class PurchaseInput
 
     public static function da(int $n): string
     {
-        return number_format($n, 0, ',', ' ').' '.__('DA');
+        return number_format($n, 0, ',', "\u{00A0}").' '.__('DA');
     }
 }

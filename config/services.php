@@ -35,7 +35,7 @@ return [
         ],
     ],
 
-    // admin central 01Solutions : jeton de l'API d'administration et adresse de retour
+    // admin central 01Consulting : jeton de l'API d'administration et adresse de retour
     'admin_api' => [
         'token' => env('ADMIN_API_TOKEN'),
         'admin_url' => env('ADMIN_CENTRAL_URL', 'http://127.0.0.1:8100'),

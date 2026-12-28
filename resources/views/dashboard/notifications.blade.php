@@ -11,7 +11,7 @@
         <a class="btn mt-4" href="{{ route('settings.edit') }}#plan">{{ __('Voir mon abonnement') }}</a>
     </section>
 @elseif (! $shop->canPush())
-    <section class="card mt-8 p-6"><p class="text-muted">{{ __('Les notifications ne sont pas encore configurées sur le serveur. Contactez 01Solutions.') }}</p></section>
+    <section class="card mt-8 p-6"><p class="text-muted">{{ __('Les notifications ne sont pas encore configurées sur le serveur. Contactez 01Consulting.') }}</p></section>
 @else
 <div class="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-[1fr_340px]">
     <div class="grid content-start gap-6">
@@ -51,7 +51,7 @@
                         <li class="grid gap-1 px-5 py-4 text-sm">
                             <div class="flex items-baseline justify-between gap-3">
                                 <b class="min-w-0 truncate text-navy">{{ $m->kind === 'all' ? __('Tous') : ($m->customer->name ?? __('Client supprimé')) }}</b>
-                                <span class="shrink-0 text-xs text-muted">{{ $m->created_at->format('d/m H:i') }}</span>
+                                <span class="shrink-0 text-xs text-muted">{{ $m->created_at->format("d/m\u{00A0}H:i") }}</span>
                             </div>
                             <span class="text-xs text-muted">{{ __($m->kindLabel()) }} · {{ __('reçu par :n', ['n' => $m->sent]) }}</span>
                             <p class="mt-1">{{ $m->body }}</p>
@@ -71,7 +71,7 @@
                         <tbody>
                         @foreach ($messages as $m)
                             <tr class="border-t border-line align-top">
-                                <td class="px-6 py-3 whitespace-nowrap">{{ $m->created_at->format('d/m H:i') }}</td>
+                                <td class="px-6 py-3 whitespace-nowrap">{{ $m->created_at->format("d/m\u{00A0}H:i") }}</td>
                                 <td class="px-3 py-3"><b class="text-navy">{{ $m->kind === 'all' ? __('Tous') : ($m->customer->name ?? __('Client supprimé')) }}</b><span class="block text-xs text-muted">{{ __($m->kindLabel()) }}</span></td>
                                 <td class="px-3 py-3">{{ $m->body }}</td>
                                 <td class="px-6 py-3 text-end">{{ $m->sent }}</td>
@@ -90,26 +90,39 @@
                 <p class="mt-1 text-sm text-muted">{{ __('Chaque champ contient le texte proposé : modifiez-le comme vous voulez, dans chaque langue de votre carte. Videz un champ pour revenir au texte proposé. 160 caractères maximum.') }}</p>
                 @php
                     $tokenExamples = [
-                        '{prénom}' => 'Amel',
+                        '{prénom}' => app()->getLocale() === 'ar' ? 'أمال' : 'Amel',
                         '{tampons}' => (string) ($shop->isPoints() ? (int) floor($shop->goal() * 0.4) : max(1, $shop->stamps_required - 4)),
                         '{total}' => (string) $shop->goal(),
-                        '{reste_da}' => number_format($shop->isPoints() ? (int) ceil($shop->goalAmount() * 0.6) : 0, 0, ',', ' '),
+                        '{reste_da}' => number_format($shop->isPoints() ? (int) ceil($shop->goalAmount() * 0.6) : 0, 0, ',', "\u{00A0}"),
                         '{cadeau}' => $shop->tr('reward', $shop->activeDefaultLocale(), $shop->activeDefaultLocale()),
                         '{commerce}' => $shop->name,
                     ];
                 @endphp
+                @php
+                    $ar = app()->getLocale() === 'ar';
+                    // exemple concret : le texte « client absent » tel qu'écrit, puis tel que la cliente le reçoit
+                    $exLoc = in_array(app()->getLocale(), $shop->activeLocales(), true) ? app()->getLocale() : $shop->activeDefaultLocale();
+                    $exDemo = (new \App\Models\Customer(['name' => $tokenExamples['{prénom}'], 'locale' => $exLoc]))->setRelation('shop', $shop);
+                    $exDemo->{$shop->balanceColumn()} = (int) $tokenExamples['{tampons}'];
+                    $exText = trim((string) ($shop->push_texts['absent'][$exLoc] ?? '')) ?: \App\Models\Customer::defaultAutoText('absent', $exLoc, $shop->isPoints());
+                @endphp
                 <div class="mt-3 rounded-xl bg-soft p-3">
                     <p class="text-sm font-bold text-navy">{{ __('Variables') }}</p>
-                    <p class="text-xs text-muted">{{ __('Écrivez-les avec les accolades { }. Elles sont remplacées par les informations de chaque client au moment de l\'envoi. Cliquez sur une variable pour l\'insérer dans le dernier champ utilisé.') }}</p>
+                    <p class="text-xs text-muted">{{ __('Les mots entre accolades { } sont remplacés automatiquement par les informations de chaque client. Touchez une variable pour l\'ajouter dans le dernier champ utilisé.') }}</p>
                     <dl class="mt-2 grid gap-2 text-sm">
                         @foreach (\App\Models\Customer::PUSH_TOKENS as $token => $help)
+                            @continue($token === '{reste_da}' && ! $shop->isPoints())
                             <div class="grid gap-x-3 gap-y-0.5 sm:grid-cols-[110px_1fr]">
-                                <dt><button type="button" class="rounded-md border border-line bg-white px-1.5 py-0.5 font-mono text-xs font-semibold text-navy hover:border-brand" data-insert-token="{{ $token }}">{{ $token }}</button></dt>
+                                <dt><button type="button" class="rounded-md border border-line bg-white px-1.5 py-0.5 text-xs font-semibold text-navy hover:border-brand {{ $ar ? '' : 'font-mono' }}" data-insert-token="{{ $token }}" data-token-ar="{{ \App\Models\Customer::arToken($token, $shop->isPoints()) }}">{{ $ar ? \App\Models\Customer::arToken($token, $shop->isPoints()) : $token }}</button></dt>
                                 <dd class="text-muted">{{ __($help) }} <span class="whitespace-nowrap text-xs">{{ __('Ex. :') }} <b class="text-navy" dir="auto">{{ $tokenExamples[$token] }}</b></span></dd>
                             </div>
                         @endforeach
                     </dl>
-                    <p class="mt-2 text-xs text-muted"><b class="text-navy">{{ __('Exemple') }}</b> : {{ __('« Bonjour {prénom}, vous avez {tampons} tampons sur {total} ! » sera reçu comme « Bonjour Amel, vous avez :a tampons sur :b ! ». Une variable mal écrite s\'affiche telle quelle : vérifiez l\'exemple à droite après avoir enregistré.', ['a' => $tokenExamples['{tampons}'], 'b' => $tokenExamples['{total}']]) }}</p>
+                    <div class="mt-3 grid gap-1 text-xs">
+                        <p class="font-bold text-navy">{{ __('Exemple') }}</p>
+                        <p class="text-muted">{{ __('Vous écrivez :') }} <span class="rounded bg-white px-1.5 py-0.5 text-navy" dir="auto">{{ $exText }}</span></p>
+                        <p class="text-muted">{{ __('La cliente Amel reçoit :') }} <span class="rounded bg-white px-1.5 py-0.5 font-semibold text-navy" dir="auto">{{ $exDemo->autoPushBody('absent') }}</span></p>
+                    </div>
                 </div>
             </div>
             @foreach ($examples as $kind => [$title, $when, $text])
@@ -146,7 +159,7 @@
                     <li class="rounded-xl border border-line p-3"><b class="text-navy">{{ __($title) }}</b><span class="block text-xs text-muted">{{ $when }}</span><span class="mt-1 block italic">« {{ $text }} »</span></li>
                 @endforeach
             </ul>
-            @if ($lastRun)<p class="text-xs text-muted">{{ __('Dernier passage : :d', ['d' => \Illuminate\Support\Carbon::parse($lastRun['at'])->format('d/m/Y H:i')]) }}</p>@endif
+            @if ($lastRun)<p class="text-xs text-muted">{{ __('Dernier passage : :d', ['d' => \Illuminate\Support\Carbon::parse($lastRun['at'])->format("d/m/Y\u{00A0}H:i")]) }}</p>@endif
         </form>
         <section class="card p-6 text-sm">
             <h2 class="font-extrabold text-navy">{{ __('Comment vos clients s\'abonnent') }}</h2>

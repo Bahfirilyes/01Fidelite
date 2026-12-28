@@ -1,7 +1,7 @@
 # 01Fidélité
 
 Carte de fidélité digitale à tampons pour les commerces (café, coiffeur, pâtisserie…), sans application pour le client.
-Une solution 01Solutions — administrée depuis l'admin central (`/var/www/html/admin01`).
+Une solution 01Consulting — administrée depuis l'admin central (`/var/www/html/admin01`).
 
 ## Fonctionnement
 - Le commerçant pose l'**affiche QR** (Espace › Affiche QR code). Le client scanne, saisit son prénom (et son WhatsApp, facultatif) : sa carte est créée et mémorisée sur son téléphone (cookie + adresse secrète `/c/{commerce}/k/{jeton}`).

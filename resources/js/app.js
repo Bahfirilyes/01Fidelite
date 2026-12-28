@@ -75,7 +75,7 @@ if (stampPreview) {
 // « Ma carte de fidélité » : carte à tampons ou à points (affiche les champs du type choisi + exemple chiffré)
 const programs = document.querySelectorAll('[data-program]');
 if (programs.length) {
-    const fmt = (n) => Math.round(n).toLocaleString('fr-FR').replace(/\u202f|\u00a0/g, ' ');
+    const fmt = (n) => Math.round(n).toLocaleString('fr-FR').replace(/\u202f|\u00a0|\s/g, '\u00a0');
     const sync = () => {
         const p = document.querySelector('[data-program]:checked')?.value || 'stamps';
         document.querySelectorAll('[data-program-box]').forEach((b) => { b.hidden = b.dataset.programBox !== p; });
@@ -118,7 +118,7 @@ document.addEventListener('click', (e) => {
         if (!t) return;
         const [a, b] = [t.selectionStart ?? t.value.length, t.selectionEnd ?? t.value.length];
         const before = t.value.slice(0, a), after = t.value.slice(b);
-        const v = (before && !/\s$/.test(before) ? ' ' : '') + tok.dataset.insertToken + (after && !/^[\s.,!?:;)،؟]/.test(after) ? ' ' : '');
+        const v = (before && !/\s$/.test(before) ? ' ' : '') + (t.dir === 'rtl' && tok.dataset.tokenAr ? tok.dataset.tokenAr : tok.dataset.insertToken) + (after && !/^[\s.,!?:;)،؟]/.test(after) ? ' ' : '');
         if (t.value.length - (b - a) + v.length > t.maxLength) return;
         t.setRangeText(v, a, b, 'end');
         t.focus();

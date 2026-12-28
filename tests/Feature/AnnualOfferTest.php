@@ -29,7 +29,7 @@ class AnnualOfferTest extends TestCase
         Carbon::setTestNow('2027-01-31 23:00');
         $this->assertTrue(AnnualOffer::active());
         $this->assertStringContainsString('31 janvier 2027', AnnualOffer::prompt());
-        $this->assertStringContainsString('12 000 DA au lieu de 20 000 DA', AnnualOffer::prompt());
+        $this->assertStringContainsString("12\u{00A0}000 DA au lieu de 20\u{00A0}000 DA", AnnualOffer::prompt());
 
         Carbon::setTestNow('2027-02-01 08:00');
         $this->assertFalse(AnnualOffer::active());

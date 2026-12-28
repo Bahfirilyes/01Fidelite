@@ -43,7 +43,7 @@ class AnnualOffer
         if (! ($o = self::summary())) {
             return "Aucune offre spéciale en cours : n'en propose pas.";
         }
-        $f = fn ($n) => number_format($n, 0, ',', ' ');
+        $f = fn ($n) => number_format($n, 0, ',', "\u{00A0}");
         $months = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
         $until = self::until();
         $date = $until->day.' '.$months[$until->month - 1].' '.$until->year;

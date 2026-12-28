@@ -17,7 +17,7 @@ class Cloud
             'recipient_type' => 'individual',
             ...self::recipient($to),
             'type' => 'text',
-            'text' => ['body' => mb_substr($body, 0, 4096), 'preview_url' => true],
+            'text' => ['body' => mb_substr(\App\Support\Bidi::auto($body), 0, 4096), 'preview_url' => true],
         ]);
 
         if ($response->failed()) {

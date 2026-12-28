@@ -11,7 +11,7 @@ class PosterController extends Controller
 {
     public function index()
     {
-        return view('dashboard.poster');
+        return redirect()->to(route('settings.edit').'#affiche'); // l'affiche est dans Paramètres
     }
 
     public function print(Request $request)

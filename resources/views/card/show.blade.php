@@ -17,14 +17,14 @@
     <section class="loyalty points {{ $ready ? 'is-ready' : '' }} {{ session('celebrate') ? 'celebrate-'.session('celebrate') : '' }}">
         <div class="loyalty-head">
             <span>{{ __('card.hello', ['name' => $customer->name]) }}</span>
-            <b dir="ltr">{{ __('card.points_count', ['n' => number_format($customer->points, 0, ',', ' '), 'total' => number_format($required, 0, ',', ' ')]) }}</b>
+            <b dir="ltr">{{ __('card.points_count', ['n' => number_format($customer->points, 0, ',', "\u{00A0}"), 'total' => number_format($required, 0, ',', "\u{00A0}")]) }}</b>
         </div>
         <div class="points-bar" role="progressbar" aria-valuemin="0" aria-valuemax="{{ $required }}" aria-valuenow="{{ min($customer->points, $required) }}">
             <i style="width: {{ min(100, round($customer->points / $required * 100, 1)) }}%"></i>
         </div>
-        <p class="points-rule">{{ __('card.points_rule', ['step' => number_format($shop->point_step, 0, ',', ' '), 'p' => $shop->point_value]) }}</p>
+        <p class="points-rule">{{ __('card.points_rule', ['step' => number_format($shop->point_step, 0, ',', "\u{00A0}"), 'p' => $shop->point_value]) }}</p>
         <div class="reward">
-            <small>{{ __('card.reward_at', ['total' => number_format($required, 0, ',', ' ')]) }}</small>
+            <small>{{ __('card.reward_at', ['total' => number_format($required, 0, ',', "\u{00A0}")]) }}</small>
             <b>{{ $reward }}</b>
         </div>
     </section>
@@ -61,7 +61,7 @@
             <span>{{ __('card.reward_ready_text') }}</span>
         </div>
     @else
-        <p class="center left">{{ $points ? __('card.amount_left', ['da' => number_format($customer->amountLeft(), 0, ',', ' ')]) : trans_choice('card.stamps_left', $customer->stampsLeft(), ['n' => $customer->stampsLeft()]) }}</p>
+        <p class="center left">{{ $points ? __('card.amount_left', ['da' => number_format($customer->amountLeft(), 0, ',', "\u{00A0}")]) : trans_choice('card.stamps_left', $customer->stampsLeft(), ['n' => $customer->stampsLeft()]) }}</p>
     @endif
 
     @if ($shop->acceptsCode() && $points)

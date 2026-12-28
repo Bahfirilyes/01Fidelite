@@ -39,4 +39,27 @@ class PhoneLoginTest extends TestCase
         $this->get('/dashboard')->assertSee('dir="ltr"', false)->assertSee('Tableau de bord');
         $this->get('/dashboard/notifications');
     }
+
+    public function test_variables_en_arabe_dans_les_rappels(): void
+    {
+        $shop = app(ShopFactory::class)->create(['shop' => 'Café Test', 'name' => 'Karim', 'email' => 'karim2@ex.dz', 'password' => 'motdepasse1', 'whatsapp' => '0555123457'])->refresh();
+        $shop->update(['stamps_required' => 10, 'push_texts' => ['absent' => ['ar' => 'مرحباً {الاسم}، لديك {الطوابع} من {المطلوب}', 'fr' => 'Bonjour {prénom}, {tampons}/{total}']]]);
+        $c = $shop->customers()->create(['name' => 'Amel', 'locale' => 'ar'])->setRelation('shop', $shop);
+        $c->forceFill(['stamps' => 3]);
+        $this->assertSame('مرحباً Amel، لديك 3 من 10', $c->autoPushBody('absent'));
+        $this->assertStringContainsString('{الاسم}', \App\Models\Customer::defaultAutoText('absent', 'ar'));
+        $this->assertStringContainsString('{prénom}', \App\Models\Customer::defaultAutoText('absent', 'fr'));
+
+        $this->actingAs($shop->owner->refresh())->get('/dashboard/notifications')->assertOk()->assertSee('{الاسم}')->assertSee('الزبونة أمال تستلم');
+    }
+
+    public function test_les_trois_etapes_disparaissent_au_premier_client(): void
+    {
+        $shop = app(ShopFactory::class)->create(['shop' => 'Café Test', 'name' => 'Karim', 'email' => 'karim3@ex.dz', 'password' => 'motdepasse1', 'whatsapp' => '0555123458'])->refresh();
+        $this->actingAs($shop->owner->refresh());
+        $this->get('/dashboard')->assertSee('أطلق بطاقة الوفاء في ثلاث خطوات');
+
+        $shop->customers()->create(['name' => 'Amel', 'locale' => 'ar']);
+        $this->get('/dashboard')->assertDontSee('أطلق بطاقة الوفاء في ثلاث خطوات');
+    }
 }

@@ -10,7 +10,7 @@
         @endif
         <p class="eyebrow">{{ __('card.join_title') }}</p>
         @if ($shop->isPoints())
-            <p class="lead">{{ __('card.join_reward_points', ['da' => number_format($shop->goalAmount(), 0, ',', ' ')]) }}</p>
+            <p class="lead">{{ __('card.join_reward_points', ['da' => number_format($shop->goalAmount(), 0, ',', "\u{00A0}")]) }}</p>
         @else
             <div class="preview" aria-hidden="true">
                 @for ($i = 1; $i <= $shop->stamps_required; $i++)

@@ -69,7 +69,7 @@ class AppleWallet
             'storeCard' => [
                 'headerFields' => [[
                     'key' => 'stamps', 'label' => mb_strtoupper($t('wallet_stamps')),
-                    'value' => $customer->balance().' / '.$shop->goal(),
+                    'value' => $customer->balance().'/'.$shop->goal(),
                     'changeMessage' => $t('wallet_new_stamp'),
                 ]],
                 'secondaryFields' => [

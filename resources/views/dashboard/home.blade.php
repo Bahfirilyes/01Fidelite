@@ -4,10 +4,9 @@
 <div class="flex flex-wrap items-end justify-between gap-4">
     <div>
         <h1 class="text-3xl font-extrabold text-navy">{{ $shop->name }}</h1>
-        <p class="mt-1 text-muted">{{ __('Carte :') }} {{ $shop->isPoints() ? __(':p points (:a DA d\'achats)', ['p' => number_format($shop->goal(), 0, ',', ' '), 'a' => number_format($shop->goalAmount(), 0, ',', ' ')]) : __(':n tampons', ['n' => $shop->stamps_required]) }} = {{ $shop->tr('reward', app()->getLocale()) }}</p>
+        <p class="mt-1 text-muted">{{ __('Carte :') }} {{ $shop->isPoints() ? __(':p points (:a DA d\'achats)', ['p' => number_format($shop->goal(), 0, ',', "\u{00A0}"), 'a' => number_format($shop->goalAmount(), 0, ',', "\u{00A0}")]) : __(':n tampons', ['n' => $shop->stamps_required]) }} = {{ $shop->tr('reward', app()->getLocale()) }}</p>
     </div>
     <div class="flex flex-wrap gap-2">
-        <a class="btn btn-line" href="{{ route('poster.index') }}">{{ __('Affiche QR code') }}</a>
         <a class="btn" href="{{ route('scan.index') }}">{{ __('Scanner une carte') }}</a>
     </div>
 </div>
@@ -18,7 +17,7 @@
         <ol class="mt-5 grid gap-4 sm:grid-cols-3">
             @foreach ([
                 [filled($shop->reward), 'Choisissez le cadeau', 'Nombre de tampons, cadeau, méthode de tampon.', route('card.edit')],
-                [false, 'Imprimez l\'affiche', 'Posez le QR code sur votre comptoir.', route('poster.index')],
+                [false, 'Imprimez l\'affiche', 'Posez le QR code sur votre comptoir.', route('settings.edit').'#affiche'],
                 [false, 'Premier client', 'Il scanne, crée sa carte, vous tamponnez.', $shop->publicUrl()],
             ] as $i => [$done, $t, $d, $url])
                 <li><a href="{{ $url }}" class="block h-full rounded-xl border border-line p-4 hover:border-brand" @if($i === 2) target="_blank" rel="noopener" @endif>

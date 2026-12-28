@@ -49,7 +49,7 @@
                         <div class="h-2 flex-1 rounded bg-soft"><div class="h-2 rounded {{ $ready ? 'bg-amber-500' : 'bg-brand' }}" style="width: {{ min(100, round($c->balance() / $shop->goal() * 100)) }}%"></div></div>
                         <b class="text-sm text-navy">{{ $c->balance() }}/{{ $shop->goal() }}{{ $shop->isPoints() ? ' '.__('pts') : '' }}</b>
                     </div>
-                    <p class="text-xs text-muted">{{ __($shop->isPoints() ? 'Dernier achat' : 'Dernier tampon') }} : {{ $c->last_stamp_at ? $c->last_stamp_at->format('d/m/Y H:i') : '—' }} · {{ __('Cadeaux reçus :') }} {{ $c->rewards_redeemed }}{{ $shop->isPoints() ? ' · '.__('Achats :').' '.number_format($c->total_spent, 0, ',', ' ').' '.__('DA') : '' }}</p>
+                    <p class="text-xs text-muted">{{ __($shop->isPoints() ? 'Dernier achat' : 'Dernier tampon') }} : {{ $c->last_stamp_at ? $c->last_stamp_at->format("d/m/Y\u{00A0}H:i") : '—' }} · {{ __('Cadeaux reçus :') }} {{ $c->rewards_redeemed }}{{ $shop->isPoints() ? ' · '.__('Achats :').' '.number_format($c->total_spent, 0, ',', "\u{00A0}").' '.__('DA') : '' }}</p>
                     @include('partials.customer-actions', ['c' => $c, 'ready' => $ready])
                 </li>
             @endforeach
@@ -77,8 +77,8 @@
                             </div>
                             @if ($ready)<span class="pill mt-1 bg-amber-100 text-amber-800">{{ __('Cadeau prêt') }}</span>@endif
                         </td>
-                        <td class="px-3 py-3 whitespace-nowrap">{{ $c->last_stamp_at ? $c->last_stamp_at->format('d/m/Y H:i') : '—' }}</td>
-                        <td class="px-3 py-3">{{ $c->rewards_redeemed }}@if ($shop->isPoints())<span class="block text-xs text-muted whitespace-nowrap">{{ __(':a DA d\'achats', ['a' => number_format($c->total_spent, 0, ',', ' ')]) }}</span>@endif</td>
+                        <td class="px-3 py-3 whitespace-nowrap">{{ $c->last_stamp_at ? $c->last_stamp_at->format("d/m/Y\u{00A0}H:i") : '—' }}</td>
+                        <td class="px-3 py-3">{{ $c->rewards_redeemed }}@if ($shop->isPoints())<span class="block text-xs text-muted whitespace-nowrap">{{ __(':a DA d\'achats', ['a' => number_format($c->total_spent, 0, ',', "\u{00A0}")]) }}</span>@endif</td>
                         <td class="px-5 py-3">
                             @include('partials.customer-actions', ['c' => $c, 'ready' => $ready, 'class' => 'justify-end'])
                         </td>

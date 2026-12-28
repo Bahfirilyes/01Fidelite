@@ -11,9 +11,11 @@ use Illuminate\Validation\Rule;
 /** Informations du commerce, apparence, langues et liens. */
 class SettingsController extends Controller
 {
-    public function edit()
+    public function edit(Request $request)
     {
-        return view('dashboard.settings');
+        $placeholder = \App\Services\WhatsApp\Onboarding::hasPlaceholderEmail($request->user());
+
+        return view('dashboard.settings', ['placeholder' => $placeholder, 'needsEmail' => $placeholder && ! $request->user()->shop?->whatsapp]);
     }
 
     public function update(Request $request, ImageService $images)

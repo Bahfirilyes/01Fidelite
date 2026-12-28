@@ -13,9 +13,10 @@ class AccessController extends Controller
 {
     public function edit(Request $request)
     {
-        $placeholder = Onboarding::hasPlaceholderEmail($request->user());
+        // la section est dans Paramètres : on y va en gardant les messages (bienvenue, erreurs)
+        $request->session()->reflash();
 
-        return view('dashboard.access', ['placeholder' => $placeholder, 'needsEmail' => $placeholder && ! $request->user()->shop?->whatsapp]);
+        return redirect()->to(route('settings.edit').'#acces');
     }
 
     public function update(Request $request)

@@ -104,7 +104,7 @@ class CardController extends Controller
                 return $back->with('error', __('card.amount_missing'));
             }
             if (! $shop->pointsFor($amount)) {
-                return $back->with('error', __('card.amount_small', ['step' => number_format($shop->point_step, 0, ',', ' ')]));
+                return $back->with('error', __('card.amount_small', ['step' => number_format($shop->point_step, 0, ',', "\u{00A0}")]));
             }
         }
         if ($error = $this->checkCode($request, $customer)) {
@@ -116,7 +116,7 @@ class CardController extends Controller
 
             return $back->with('ok', $customer->rewardReady()
                     ? __('card.points_full', ['p' => $points])
-                    : __('card.points_added', ['p' => $points, 'da' => number_format($customer->amountLeft(), 0, ',', ' ')]))
+                    : __('card.points_added', ['p' => $points, 'da' => number_format($customer->amountLeft(), 0, ',', "\u{00A0}")]))
                 ->with('celebrate', $customer->rewardReady() ? 'reward' : 'stamp');
         }
 

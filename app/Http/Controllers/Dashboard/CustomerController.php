@@ -81,7 +81,7 @@ class CustomerController extends Controller
         $text = match ($customer->relaunchReason()) {
             'ready' => "Bonjour {$customer->name}, votre carte de fidélité {$shop->name} est pleine : votre cadeau ({$reward}) vous attend ! À bientôt.",
             'one_left' => $shop->isPoints()
-                ? "Bonjour {$customer->name}, plus que ".number_format($customer->amountLeft(), 0, ',', ' ')." DA d'achats chez {$shop->name} avant votre cadeau ({$reward}). À très vite !"
+                ? "Bonjour {$customer->name}, plus que ".number_format($customer->amountLeft(), 0, ',', "\u{00A0}")." DA d'achats chez {$shop->name} avant votre cadeau ({$reward}). À très vite !"
                 : "Bonjour {$customer->name}, plus qu'un tampon sur votre carte {$shop->name} avant votre cadeau ({$reward}). À très vite !",
             default => "Bonjour {$customer->name}, ça fait longtemps ! Votre carte de fidélité {$shop->name} vous attend ({$customer->balance()}/{$shop->goal()} ".($shop->isPoints() ? 'points' : 'tampons')."). À bientôt !",
         };

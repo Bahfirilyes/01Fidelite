@@ -2,7 +2,7 @@
 @section('title', 'Créer un compte')
 @section('content')
     <h2 class="text-3xl font-extrabold text-navy">{{ __('Créer votre carte de fidélité') }}</h2>
-    <p class="mt-2 text-muted">{{ __(':days jours de formule Pro offerts. Ensuite : Essentiel :ess DA par an ou Pro :pro DA par an. Sans engagement.', ['days' => config('fidelite.trial_days'), 'ess' => number_format(config('fidelite.plans.essentiel.price'), 0, ',', ' '), 'pro' => number_format(config('fidelite.plans.pro.price'), 0, ',', ' ')]) }}</p>
+    <p class="mt-2 text-muted">{{ __(':days jours de formule Pro offerts. Ensuite : Essentiel :ess DA par an ou Pro :pro DA par an. Sans engagement.', ['days' => config('fidelite.trial_days'), 'ess' => number_format(config('fidelite.plans.essentiel.price'), 0, ',', "\u{00A0}"), 'pro' => number_format(config('fidelite.plans.pro.price'), 0, ',', "\u{00A0}")]) }}</p>
 
     <form method="post" action="{{ route('register') }}" class="mt-8 grid gap-5">
         @csrf
