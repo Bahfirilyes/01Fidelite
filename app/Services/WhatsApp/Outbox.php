@@ -10,7 +10,7 @@ use App\Models\WhatsAppConversation;
  */
 class Outbox
 {
-    public function __construct(private Cloud $cloud, private Onboarding $onboarding, private Payments $payments) {}
+    public function __construct(private Cloud $cloud, private Onboarding $onboarding, private Payments $payments, private Orders $orders) {}
 
     /**
      * @param  string|null  $replyTo  wamid du message du client (affiche « en train d'écrire… »)
@@ -21,6 +21,8 @@ class Outbox
         $text = $this->onboarding->apply($conversation, $text);
         // reçu de paiement lu par l'IA : activation de l'abonnement pour un an
         $text = $this->payments->apply($conversation, $text);
+        // commande (paiement à la livraison, affiche NFC) : notée pour l'admin central
+        $text = $this->orders->apply($conversation, $text);
         $text = Assistant::extractVideo($text, $wantsVideo, $videos);
         $video = $wantsVideo ? Assistant::demoVideoUrl() : null;
         $sent = 0;

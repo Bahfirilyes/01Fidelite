@@ -254,12 +254,17 @@ class Assistant
         return $messages;
     }
 
-    /** Fiche du client pour le robot : a-t-il déjà une carte, laquelle, avec combien de clients. */
+    /** Fiche du client pour le robot : sa carte, sa commande en cours, et les questions déjà posées. */
     private function clientContext(WhatsAppConversation $conversation): string
+    {
+        return "## Ce client\n\n".$this->shopContext($conversation).$this->orderContext($conversation).$this->askedContext($conversation);
+    }
+
+    private function shopContext(WhatsAppConversation $conversation): string
     {
         $shop = Onboarding::shopFor($conversation);
         if (! $shop) {
-            return "## Ce client\n\nAucune carte à son numéro pour l'instant : tu peux lui proposer de la créer.";
+            return "Aucune carte à son numéro pour l'instant : tu peux lui proposer de la créer.\n";
         }
 
         $customers = $shop->customers()->count();
@@ -267,13 +272,67 @@ class Assistant
         $until = $shop->expires_at ? ' jusqu\'au '.$shop->expires_at->format('d/m/Y') : '';
         $source = $conversation->shop_id ? 'créée par toi dans cette conversation' : 'créée par le commerçant lui-même sur le site';
 
-        return "## Ce client\n\n"
-            ."**Il a déjà une carte** : « {$shop->name} », {$source}, formule {$plan}{$until}, {$customers} client(s) inscrit(s).\n"
+        return "**Il a déjà une carte** : « {$shop->name} », {$source}, formule {$plan}{$until}, {$customers} client(s) inscrit(s).\n"
             ."- Ne lui propose jamais de créer une carte et n'écris jamais la ligne [[CARTE: …]] : il en a déjà une.\n"
             ."- Aide-le à s'en servir : il se connecte sur ".route('login')." (e-mail ou numéro WhatsApp, et son mot de passe), "
             ."puis menu « Paramètres », section « Affiche QR code », pour imprimer son affiche QR (A4, A5 ou A6) et la poser à la caisse. "
             .($customers === 0 ? "Il n'a encore aucun client : le plus utile est de l'aider à poser l'affiche et à inscrire ses premiers clients.\n" : "\n")
-            .'- Mot de passe oublié : dis-lui que l\'équipe le lui renvoie ici très vite.';
+            ."- Mot de passe oublié : dis-lui que l'équipe le lui renvoie ici très vite.\n";
+    }
+
+    /** Commande déjà notée : le robot ne redemande pas les coordonnées. */
+    private function orderContext(WhatsAppConversation $conversation): string
+    {
+        $order = \App\Models\WhatsAppOrder::where('conversation_id', $conversation->id)
+            ->where('created_at', '>=', now()->subDays(30))->latest('id')->first();
+        if (! $order) {
+            return '';
+        }
+        $payment = $order->payment === 'cod' ? 'en espèces à la livraison' : 'par BaridiMob';
+
+        return "\n**Sa commande est déjà notée** le {$order->created_at->format('d/m')} : {$order->label()}, {$order->price} DA, paiement {$payment}, {$order->city}.\n"
+            ."- Ne lui redemande pas ses coordonnées et ne réécris pas la ligne [[COMMANDE: …]] : l'équipe l'appelle pour confirmer.\n"
+            ."- Réponds simplement à ses questions. S'il veut changer quelque chose, dis que l'équipe le notera en l'appelant.\n";
+    }
+
+    /**
+     * Questions que le robot a déjà posées ces dernières 48 h : combien de fois, et combien de messages du client
+     * depuis la dernière fois (pour la reposer plus tard, sans la répéter à chaque message).
+     */
+    private function askedContext(WhatsAppConversation $conversation): string
+    {
+        $rows = $conversation->messages()->whereIn('author', ['bot', 'client'])->where('created_at', '>=', now()->subHours(48))
+            ->latest('id')->limit(30)->get(['author', 'body'])->reverse()->values();
+
+        $asked = [];
+        $clientSince = 0;
+        foreach ($rows as $row) {
+            if ($row->author === 'client') {
+                foreach ($asked as $q => $info) {
+                    $asked[$q]['since']++;
+                }
+
+                continue;
+            }
+            preg_match_all('/[^.!؟?\n]*[؟?]/u', (string) $row->body, $m);
+            foreach ($m[0] as $q) {
+                $q = trim($q);
+                if (mb_strlen($q) >= 8) {
+                    $asked[$q] = ['times' => ($asked[$q]['times'] ?? 0) + 1, 'since' => 0];
+                }
+            }
+        }
+        if ($asked === []) {
+            return '';
+        }
+        $lines = collect($asked)->take(-6)->map(function ($info, $q) {
+            $when = $info['since'] === 0 ? 'dans ton dernier message' : "il y a {$info['since']} message(s) du client";
+
+            return "- « {$q} » : posée {$info['times']} fois, la dernière {$when}"
+                .($info['times'] >= 2 ? ' : ne la repose plus' : ($info['since'] < 3 ? ' : trop tôt pour la reposer' : ' : tu peux la rappeler une fois, en fin de message'));
+        })->implode("\n");
+
+        return "\n**Questions que tu lui as déjà posées** (ne les répète pas à chaque message ; s'il pose une autre question, réponds d'abord à sa question) :\n{$lines}\n";
     }
 
     private function systemPrompt(): string

@@ -27,6 +27,7 @@ Route::middleware(AdminApiToken::class)->prefix('admin')->group(function () {
     Route::get('/whatsapp/prospects', [\App\Http\Controllers\AdminApi\WhatsAppController::class, 'prospects']);
     Route::put('/whatsapp/flash-offer', [\App\Http\Controllers\AdminApi\WhatsAppController::class, 'flashOffer']);
     Route::post('/whatsapp/payments/{payment}/cancel', [\App\Http\Controllers\AdminApi\WhatsAppController::class, 'cancelPayment']);
+    Route::get('/whatsapp/orders', [\App\Http\Controllers\AdminApi\WhatsAppController::class, 'orders']);
 });
 
 // Service web Apple Wallet : mises à jour des cartes sur les iPhone (adresse inscrite dans chaque carte)

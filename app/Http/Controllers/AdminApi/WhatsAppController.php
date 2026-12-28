@@ -5,6 +5,7 @@ namespace App\Http\Controllers\AdminApi;
 use App\Http\Controllers\Controller;
 use App\Console\Commands\WhatsAppCatchUp;
 use App\Models\WhatsAppConversation;
+use App\Models\WhatsAppOrder;
 use App\Models\WhatsAppPayment;
 use App\Services\WhatsApp\Payments;
 use App\Support\FlashOffer;
@@ -121,4 +122,24 @@ class WhatsAppController extends Controller
 
         return ['message' => 'Paiement annulé'.($payment->shop ? " : « {$payment->shop->name} » revient à sa formule précédente." : '.')] + $this->show();
     }
+
+    /** Commandes prises par le robot, pour l'admin central (after : dernier identifiant déjà repris). */
+    public function orders(Request $request)
+    {
+        return ['data' => WhatsAppOrder::where('id', '>', (int) $request->query('after', 0))->orderBy('id')->limit(100)->get()
+            ->map(fn (WhatsAppOrder $o) => [
+                'id' => $o->id,
+                'plan' => $o->plan,
+                'nfc' => $o->nfc,
+                'label' => $o->label(),
+                'payment' => $o->payment,
+                'price' => $o->price,
+                'shop' => $o->shop_name,
+                'name' => $o->contact,
+                'phone' => $o->phone,
+                'city' => $o->city,
+                'created_at' => $o->created_at->toIso8601String(),
+            ])->all()];
+    }
 }
+

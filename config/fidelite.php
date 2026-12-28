@@ -162,6 +162,9 @@ return [
 
     // formule accordée pendant l'essai gratuit, et formule appliquée après l'échéance aux anciens inscrits
     // (shops.free_fallback) ; les autres sont bloqués jusqu'au paiement
+    // affiche NFC fabriquée sur commande (DA, paiement unique)
+    'nfc_price' => 1500,
+
     'trial_plan' => 'pro',
     'fallback_plan' => 'gratuit',
 
