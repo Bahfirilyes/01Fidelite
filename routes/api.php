@@ -27,6 +27,8 @@ Route::middleware(AdminApiToken::class)->prefix('admin')->group(function () {
     Route::get('/whatsapp/prospects', [\App\Http\Controllers\AdminApi\WhatsAppController::class, 'prospects']);
     Route::put('/whatsapp/flash-offer', [\App\Http\Controllers\AdminApi\WhatsAppController::class, 'flashOffer']);
     Route::post('/whatsapp/payments/{payment}/cancel', [\App\Http\Controllers\AdminApi\WhatsAppController::class, 'cancelPayment']);
+    Route::post('/whatsapp/campaign/check', [\App\Http\Controllers\AdminApi\CampaignController::class, 'check']);
+    Route::post('/whatsapp/campaign/send', [\App\Http\Controllers\AdminApi\CampaignController::class, 'send']);
     Route::get('/whatsapp/orders', [\App\Http\Controllers\AdminApi\WhatsAppController::class, 'orders']);
 });
 

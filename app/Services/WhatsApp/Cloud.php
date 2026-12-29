@@ -27,6 +27,31 @@ class Cloud
         return (string) $response->json('messages.0.id');
     }
 
+    /**
+     * Envoie un modèle approuvé par Meta (seul message permis hors de la fenêtre de 24 h ; facturé par Meta).
+     * $params : valeurs des variables {{1}}, {{2}}… du corps du modèle.
+     */
+    public function sendTemplate(string $to, string $name, string $lang, array $params = []): string
+    {
+        $template = ['name' => $name, 'language' => ['code' => $lang]];
+        if ($params) {
+            $template['components'] = [['type' => 'body', 'parameters' => array_map(fn ($v) => ['type' => 'text', 'text' => (string) $v], array_values($params))]];
+        }
+        $response = $this->request()->post($this->endpoint(), [
+            'messaging_product' => 'whatsapp',
+            'recipient_type' => 'individual',
+            ...self::recipient($to),
+            'type' => 'template',
+            'template' => $template,
+        ]);
+
+        if ($response->failed()) {
+            throw new RuntimeException('WhatsApp : modèle refusé ('.$response->status().') '.$response->body());
+        }
+
+        return (string) $response->json('messages.0.id');
+    }
+
     /** Envoie une vidéo hébergée à une adresse publique (MP4 H.264/AAC, 16 Mo max) ; renvoie le wamid. */
     public function sendVideo(string $to, string $link, ?string $caption = null): string
     {

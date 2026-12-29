@@ -75,6 +75,9 @@ return [
         'max' => (int) env('WHATSAPP_FOLLOW_UP_MAX', 50),
     ],
 
+    // Envois groupés de l'admin central (page « Envois groupés ») : réponses qui retirent un prospect de tous les envois
+    'stop_words' => ['stop', 'arrêt', 'arret', 'توقف', 'وقف', 'لا تراسلني', 'لا شكرا', 'non merci'],
+
     // Quand le propriétaire répond lui-même depuis son téléphone, le robot peut se taire dans cette conversation (heures).
     // 0 = le robot continue de répondre (ses réponses tiennent compte de ce que le propriétaire a écrit).
     'human_pause_hours' => (int) env('WHATSAPP_HUMAN_PAUSE_HOURS', 0),
