@@ -42,10 +42,17 @@ if (document.querySelector('.stamp.new') && navigator.vibrate) navigator.vibrate
 const inst = document.querySelector('[data-install]');
 if (inst) {
     const q = (s) => inst.querySelector(s);
+    // journal du serveur : où l'installation bloque (navigateur, refus…), sans avoir le téléphone en main
+    const note = (step) => fetch(inst.dataset.log, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': inst.dataset.csrf },
+        body: JSON.stringify({ step, browser: inst.dataset.browser }),
+    }).catch(() => {});
     const installed = () => {
         q('[data-install-btn]').hidden = true;
         q('[data-install-ios]').hidden = true;
         q('[data-install-android]').hidden = true;
+        q('[data-install-chrome]')?.setAttribute('hidden', '');
         q('[data-install-done]').hidden = false;
     };
     // Déjà ouverte depuis l'icône : rien à proposer
@@ -60,6 +67,7 @@ if (inst) {
     // (Chrome ne la propose pas si la carte est déjà installée, ou s'il vient de la refuser)
     q('[data-install-btn]').addEventListener('click', async () => {
         if (!prompt) {
+            note('no-prompt');
             const help = q('[data-install-android]');
             help.hidden = false;
             help.classList.add('install-help-on');
@@ -69,9 +77,11 @@ if (inst) {
         prompt.prompt();
         const { outcome } = await prompt.userChoice;
         prompt = null;
+        note('prompt-' + outcome);
         if (outcome === 'accepted') installed();
     });
-    window.addEventListener('appinstalled', installed);
+    window.addEventListener('appinstalled', () => { note('installed'); installed(); });
+    q('[data-install-open-chrome]')?.addEventListener('click', () => note('open-chrome'));
     // Le service worker rend la carte installable sur Android
     if ('serviceWorker' in navigator && inst.dataset.sw) navigator.serviceWorker.register(inst.dataset.sw, { scope: inst.dataset.scope }).catch(() => {});
 }

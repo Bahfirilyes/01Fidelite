@@ -145,6 +145,9 @@ a { color: inherit; }
 .install-head b { display: block; }
 .install-head p { margin: 2px 0 0; font-size: 13.5px; color: var(--muted); }
 .install-btn { width: 100%; margin-top: 14px; }
+.install-chrome { margin-top: 12px; }
+.install-chrome p { margin: 0; font-size: 14px; }
+.install-chrome .hint { margin-top: 10px; }
 .install-ios { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 8px; font-size: 14px; }
 .install-ios li { display: flex; align-items: center; gap: 10px; }
 .install-ios li span { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--c); color: #fff; font-size: 12px; font-weight: 800; }

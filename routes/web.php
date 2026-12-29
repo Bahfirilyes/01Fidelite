@@ -33,6 +33,7 @@ Route::prefix('c/{shop:slug}')->name('card.')->group(function () {
     Route::post('/k/{token}/push', [CardController::class, 'subscribe'])->middleware('throttle:10,1')->name('push');
     Route::delete('/k/{token}/push', [CardController::class, 'unsubscribe'])->middleware('throttle:10,1');
     Route::post('/k/{token}/push/log', [CardController::class, 'pushLog'])->middleware('throttle:5,1')->name('push.log');
+    Route::post('/k/{token}/install/log', [CardController::class, 'installLog'])->middleware('throttle:10,1,install')->name('install.log');
     Route::get('/k/{token}/manifest.webmanifest', [CardController::class, 'manifest'])->name('manifest');
     Route::get('/k/{token}/wallet/google', [WalletController::class, 'google'])->middleware('throttle:10,1,wallet')->name('wallet.google');
     Route::get('/k/{token}/wallet/apple', [WalletController::class, 'apple'])->middleware('throttle:10,1,wallet')->name('wallet.apple');

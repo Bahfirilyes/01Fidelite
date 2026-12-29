@@ -171,6 +171,20 @@ class CardController extends Controller
     }
 
     /** Échec d'activation des notifications sur le téléphone du client : gardé dans le journal pour comprendre la cause. */
+    /** Installation de la carte sur l'écran d'accueil : étapes notées dans le journal (navigateur, refus…). */
+    public function installLog(Request $request, Shop $shop, string $token)
+    {
+        $customer = $this->customer($shop, $token);
+        \Illuminate\Support\Facades\Log::info('install: '.mb_substr((string) $request->input('step'), 0, 30), [
+            'shop' => $shop->slug,
+            'customer' => $customer->id,
+            'browser' => \App\Support\InstallBrowser::detect((string) $request->userAgent()),
+            'ua' => mb_substr((string) $request->userAgent(), 0, 250),
+        ]);
+
+        return response()->json(['ok' => true]);
+    }
+
     public function pushLog(Request $request, Shop $shop, string $token)
     {
         $customer = $this->customer($shop, $token);
