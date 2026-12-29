@@ -27,7 +27,7 @@ return [
             'desc' => 'File d\'attente et rendez-vous en ligne pour salons de coiffure et de beauté.',
             'for' => 'Coiffeurs, barbiers, instituts de beauté',
             'url' => env('APPS_SALON_URL', 'http://127.0.0.1:8003'),
-            'site' => env('APPS_SALON_SITE'),
+            'site' => env('APPS_SALON_SITE', 'https://01consulting.eu/dz/solution.html?id=salon'),
         ],
         'menuqr' => [
             'name' => 'MenuQR',
