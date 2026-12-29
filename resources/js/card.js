@@ -42,6 +42,7 @@ if (document.querySelector('.stamp.new') && navigator.vibrate) navigator.vibrate
 const inst = document.querySelector('[data-install]');
 if (inst) {
     const q = (s) => inst.querySelector(s);
+    const hide = (s, h = true) => q(s)?.toggleAttribute('hidden', h);
     // journal du serveur : où l'installation bloque (navigateur, refus…), sans avoir le téléphone en main
     const note = (step) => fetch(inst.dataset.log, {
         method: 'POST',
@@ -49,40 +50,64 @@ if (inst) {
         body: JSON.stringify({ step, browser: inst.dataset.browser }),
     }).catch(() => {});
     const installed = () => {
-        q('[data-install-btn]').hidden = true;
-        q('[data-install-ios]').hidden = true;
-        q('[data-install-android]').hidden = true;
-        q('[data-install-chrome]')?.setAttribute('hidden', '');
-        q('[data-install-done]').hidden = false;
+        ['[data-install-btn]', '[data-install-wait]', '[data-install-android]', '[data-install-ios]', '[data-install-chrome]', '[data-install-safari]', '[data-install-pending]'].forEach((s) => hide(s));
+        hide('[data-install-done]', false);
     };
     // Déjà ouverte depuis l'icône : rien à proposer
     if (matchMedia('(display-mode: standalone)').matches || navigator.standalone === true) inst.hidden = true;
+
     let prompt = null;
     window.addEventListener('beforeinstallprompt', (e) => {
         e.preventDefault();
         prompt = e;
-        q('[data-install-android]').hidden = true;
-    });
-    // le bouton reste toujours là : installation directe si Chrome la propose, sinon les gestes à faire s'affichent
-    // (Chrome ne la propose pas si la carte est déjà installée, ou s'il vient de la refuser)
-    q('[data-install-btn]').addEventListener('click', async () => {
-        if (!prompt) {
-            note('no-prompt');
-            const help = q('[data-install-android]');
-            help.hidden = false;
-            help.classList.add('install-help-on');
-            help.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            return;
-        }
-        prompt.prompt();
-        const { outcome } = await prompt.userChoice;
-        prompt = null;
-        note('prompt-' + outcome);
-        if (outcome === 'accepted') installed();
+        hide('[data-install-android]'); // l'installation directe est de nouveau possible
     });
     window.addEventListener('appinstalled', () => { note('installed'); installed(); });
+
+    const ask = async () => {
+        const p = prompt;
+        prompt = null;
+        p.prompt();
+        const { outcome } = await p.userChoice;
+        note('prompt-' + outcome);
+        if (outcome === 'accepted') {
+            // l'icône peut mettre quelques secondes à apparaître (Android prépare l'appli)
+            ['[data-install-btn]', '[data-install-android]'].forEach((s) => hide(s));
+            hide('[data-install-pending]', false);
+        }
+    };
+    const showSteps = () => {
+        hide('[data-install-wait]');
+        const help = q('[data-install-android]');
+        if (!help) return;
+        help.hidden = false;
+        help.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    };
+
+    q('[data-install-btn]')?.addEventListener('click', async () => {
+        if (prompt) return ask();
+        // Chrome propose l'installation quelques secondes après l'ouverture de la page : on l'attend un peu
+        // (le clic reste valable environ 5 secondes pour ouvrir la fenêtre d'installation)
+        hide('[data-install-wait]', false);
+        for (let i = 0; i < 12 && !prompt; i++) await new Promise((r) => setTimeout(r, 250));
+        hide('[data-install-wait]');
+        if (prompt) return ask();
+        note('no-prompt');
+        showSteps();
+    });
     q('[data-install-open-chrome]')?.addEventListener('click', () => note('open-chrome'));
-    // Le service worker rend la carte installable sur Android
+    q('[data-install-open-safari]')?.addEventListener('click', () => note('open-safari'));
+    inst.querySelectorAll('[data-copy]').forEach((b) => b.addEventListener('click', async () => {
+        try {
+            await navigator.clipboard.writeText(b.dataset.copy);
+        } catch {
+            window.prompt('', b.dataset.copy);
+            return;
+        }
+        b.textContent = b.dataset.copied;
+        note('copy-link');
+    }));
+    // Le service worker rend la carte installable (et lisible sans réseau)
     if ('serviceWorker' in navigator && inst.dataset.sw) navigator.serviceWorker.register(inst.dataset.sw, { scope: inst.dataset.scope }).catch(() => {});
 }
 

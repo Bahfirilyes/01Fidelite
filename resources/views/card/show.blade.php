@@ -152,26 +152,56 @@
     {{-- Android : la carte s'ouvre souvent hors de Chrome (appareil photo Samsung ou Xiaomi, Google Lens, Facebook…) ;
          seul Chrome propose l'installation directe : on propose alors de rouvrir la carte dans Chrome --}}
     @php($installBrowser = \App\Support\InstallBrowser::detect((string) request()->userAgent()))
-    {{-- Installer la carte sur l'écran d'accueil (Android : bouton natif si le navigateur le propose ; iPhone : 3 gestes) --}}
-    <section class="install" data-install data-sw="{{ asset('sw.js') }}" data-scope="{{ $customer->cardUrl() }}" data-log="{{ route('card.install.log', [$shop->slug, $customer->token]) }}" data-csrf="{{ csrf_token() }}" data-browser="{{ $installBrowser }}">
+    {{-- Installer la carte sur l'écran d'accueil : bouton direct quand le navigateur le propose,
+         sinon les gestes adaptés au navigateur du client (Chrome, Samsung, autres, Facebook/Instagram, iPhone) --}}
+    @php($ib = $installBrowser)
+    @php($cardLink = $customer->cardUrl())
+    <section class="install" data-install data-sw="{{ asset('sw.js') }}" data-scope="{{ $cardLink }}" data-log="{{ route('card.install.log', [$shop->slug, $customer->token]) }}" data-csrf="{{ csrf_token() }}" data-browser="{{ $ib }}">
         <div class="install-head">
             <img src="{{ $shop->appIconUrl(192) }}" alt="" width="48" height="48">
             <div><b>{{ __('card.install_title') }}</b><p>{{ __('card.install_text', ['shop' => $shop->name]) }}</p></div>
         </div>
-        <button type="button" class="btn install-btn" data-install-btn @if($ios || in_array($installBrowser, ['samsung', 'other', 'inapp'], true)) hidden @endif>{{ __('card.install_btn') }}</button>
-        <ol class="install-ios" data-install-ios @unless($ios) hidden @endunless>
-            <li><span>1</span>{{ __('card.install_ios_1') }} <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M8 7l4-4 4 4M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg></li>
-            <li><span>2</span>{{ __('card.install_ios_2') }} <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/></svg></li>
-            <li><span>3</span>{{ __('card.install_ios_3') }}</li>
-        </ol>
-        @if (in_array($installBrowser, ['samsung', 'other', 'inapp'], true))
-            <div class="install-chrome" data-install-chrome data-browser="{{ $installBrowser }}">
-                <p>{{ __($installBrowser === 'inapp' ? 'card.install_inapp' : 'card.install_other') }}</p>
-                <a class="btn install-btn" href="{{ \App\Support\InstallBrowser::chromeIntent($customer->cardUrl()) }}" data-install-open-chrome>{{ __('card.install_open_chrome') }}</a>
-                @if ($installBrowser === 'samsung')<p class="hint">{{ __('card.install_samsung') }}</p>@endif
+
+        @if (in_array($ib, ['chrome', 'desktop'], true))
+            <button type="button" class="btn install-btn" data-install-btn>{{ __('card.install_btn') }}</button>
+            <p class="install-wait hint" data-install-wait hidden>{{ __('card.install_wait') }}</p>
+            <div data-install-android hidden>
+                <ol class="install-steps">
+                    <li><span>1</span>{{ __('card.install_chrome_1') }} <b class="install-key">⋮</b></li>
+                    <li><span>2</span>{{ __('card.install_chrome_2') }}</li>
+                    <li><span>3</span>{{ __('card.install_chrome_3') }}</li>
+                </ol>
+                @if ($ib === 'chrome')
+                    <p class="hint">{{ __('card.install_chrome_tab') }}</p>
+                    <a class="btn ghost install-btn" href="{{ \App\Support\InstallBrowser::chromeIntent($cardLink) }}" data-install-open-chrome>{{ __('card.install_open_chrome') }}</a>
+                @endif
+            </div>
+        @elseif (in_array($ib, ['samsung', 'other', 'inapp'], true))
+            <div class="install-chrome" data-install-chrome>
+                <p>{{ __($ib === 'inapp' ? 'card.install_inapp' : 'card.install_other') }}</p>
+                <a class="btn install-btn" href="{{ \App\Support\InstallBrowser::chromeIntent($cardLink) }}" data-install-open-chrome>{{ __('card.install_open_chrome') }}</a>
+                @if ($ib === 'samsung')
+                    <p class="hint">{{ __('card.install_samsung') }}</p>
+                @elseif ($ib === 'other')
+                    <p class="hint">{{ __('card.install_other_menu') }}</p>
+                @endif
+            </div>
+        @elseif ($ib === 'ios' || $ib === 'ios-other')
+            <ol class="install-steps install-ios" data-install-ios>
+                <li><span>1</span>{{ __($ib === 'ios' ? 'card.install_ios_1' : 'card.install_ios_other_1') }} <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M8 7l4-4 4 4M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg></li>
+                <li><span>2</span>{{ __('card.install_ios_2') }} <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/></svg></li>
+                <li><span>3</span>{{ __('card.install_ios_3') }}</li>
+            </ol>
+            @if ($ib === 'ios')<p class="hint">{{ __('card.install_ios_more') }}</p>@endif
+        @else
+            {{-- iPhone dans Facebook / Instagram / Google, ou ancien iOS hors de Safari --}}
+            <div class="install-chrome" data-install-safari>
+                <p>{{ __($ib === 'ios-inapp' ? 'card.install_ios_inapp' : 'card.install_ios_old') }}</p>
+                <a class="btn install-btn" href="{{ \App\Support\InstallBrowser::safariLink($cardLink) }}" data-install-open-safari>{{ __('card.install_open_safari') }}</a>
+                <button type="button" class="btn ghost install-btn" data-copy="{{ $cardLink }}" data-copied="{{ __('card.install_copied') }}">{{ __('card.install_copy') }}</button>
             </div>
         @endif
-        <p class="install-android hint" data-install-android hidden>{{ __('card.install_android') }}</p>
+        <p class="install-pending hint" data-install-pending hidden>{{ __('card.install_pending') }}</p>
         <p class="install-done" data-install-done hidden>✓ {{ __('card.install_done') }}</p>
     </section>
 

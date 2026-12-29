@@ -148,9 +148,9 @@ a { color: inherit; }
 .install-chrome { margin-top: 12px; }
 .install-chrome p { margin: 0; font-size: 14px; }
 .install-chrome .hint { margin-top: 10px; }
-.install-ios { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 8px; font-size: 14px; }
-.install-ios li { display: flex; align-items: center; gap: 10px; }
-.install-ios li span { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--c); color: #fff; font-size: 12px; font-weight: 800; }
+.install-ios, .install-steps { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 8px; font-size: 14px; }
+.install-ios li, .install-steps li { display: flex; align-items: center; gap: 10px; }
+.install-ios li span, .install-steps li span { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--c); color: #fff; font-size: 12px; font-weight: 800; }
 .install-ios svg { width: 20px; height: 20px; fill: none; stroke: #007aff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .install-android { margin: 12px 0 0; }
 .install [hidden] { display: none !important; }
@@ -193,3 +193,7 @@ a { color: inherit; }
 
 /* 01Salon : prendre son tour / réserver depuis la carte */
 .salon-links { display: grid; gap: 10px; margin: 16px 0; }
+
+.install-key { display: inline-grid; place-items: center; min-width: 24px; height: 24px; border-radius: 6px; background: var(--field, #eef1f5); font-size: 18px; line-height: 1; }
+.install-wait, .install-pending { margin-top: 10px; }
+.install-chrome .btn.ghost { margin-top: 8px; }

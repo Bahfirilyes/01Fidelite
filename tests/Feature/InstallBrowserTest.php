@@ -25,6 +25,11 @@ class InstallBrowserTest extends TestCase
             $this->assertSame($kind, InstallBrowser::detect($ua), $kind);
         }
         $this->assertSame('inapp', InstallBrowser::detect('Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/131.0 Mobile Safari/537.36 GSA/15.1.33'));
+        $this->assertSame('other', InstallBrowser::detect('Mozilla/5.0 (Linux; Android 10; ELE-L29; HMSCore 6.13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/114.0 HuaweiBrowser/15.0.4 Mobile Safari/537.36'));
+        $this->assertSame('ios-inapp', InstallBrowser::detect('Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 [FBAN/FBIOS;FBAV/470.0]'));
+        $this->assertSame('ios-other', InstallBrowser::detect('Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/126.0 Mobile/15E148 Safari/604.1'));
+        $this->assertSame('ios-safari-only', InstallBrowser::detect('Mozilla/5.0 (iPhone; CPU iPhone OS 15_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/110.0 Mobile/15E148 Safari/604.1'));
+        $this->assertSame('desktop', InstallBrowser::detect('Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36'));
     }
 
     public function test_carte_propose_chrome_hors_de_chrome(): void
@@ -35,7 +40,11 @@ class InstallBrowserTest extends TestCase
 
         $this->withHeader('User-Agent', self::UA['samsung'])->get($url)->assertOk()
             ->assertSee('Ouvrir ma carte dans Chrome')->assertSee('intent://', false)->assertSee('Ajouter la page à');
-        $this->withHeader('User-Agent', self::UA['chrome'])->get($url)->assertOk()->assertDontSee('Ouvrir ma carte dans Chrome');
+        // Chrome : bouton direct ; les gestes (et « Ouvrir dans Chrome » pour les onglets intégrés) en secours
+        $this->withHeader('User-Agent', self::UA['chrome'])->get($url)->assertOk()->assertSee('Installer ma carte')->assertSee('Touchez « Installer »');
+        $this->withHeader('User-Agent', self::UA['ios'])->get($url)->assertOk()->assertSee('Touchez le bouton Partager')->assertDontSee('Installer ma carte');
+        $this->withHeader('User-Agent', 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Instagram 300.0')->get($url)->assertOk()
+            ->assertSee('Ouvrir ma carte dans Safari')->assertSee('x-safari-http', false)->assertSee('Copier le lien de ma carte');
 
         $this->withHeader('User-Agent', self::UA['other'])->postJson(route('card.install.log', [$shop->slug, $customer->token]), ['step' => 'open-chrome'])->assertOk();
     }
