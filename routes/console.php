@@ -1,5 +1,7 @@
 <?php
 
+use Illuminate\Support\Facades\Schedule;
+
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 
@@ -18,3 +20,9 @@ Illuminate\Support\Facades\Schedule::command('whatsapp:follow-up')->dailyAt(conf
 
 // Robot rallumé depuis l'admin : réponse aux messages restés sans réponse (ne fait rien si rien n'est demandé)
 Illuminate\Support\Facades\Schedule::command('whatsapp:catch-up')->everyMinute()->withoutOverlapping(30)->runInBackground();
+
+// comptes liés : changements de profil pas encore reçus par une autre appli (appli injoignable)
+Artisan::command('apps:sync', function () {
+    $this->info(\App\Apps\Sync::retry().' synchronisation(s) faite(s).');
+})->purpose('Renvoyer les changements de profil en attente vers les applis liées');
+Schedule::command('apps:sync')->everyFiveMinutes()->withoutOverlapping();

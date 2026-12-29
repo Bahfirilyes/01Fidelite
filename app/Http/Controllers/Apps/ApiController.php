@@ -40,4 +40,30 @@ class ApiController extends Controller
 
         return $url ? ['url' => $url] : response()->json(['error' => 'not_linked'], 403);
     }
+
+    /** Changement du profil du commerçant dans une appli liée (Sync). */
+    public function sync(Request $request)
+    {
+        $data = $request->validate([
+            'from' => ['required', Rule::in(array_keys(config('apps.catalog'))), Rule::notIn([Apps::self()])],
+            'from_account_id' => ['required', 'integer'],
+            'account_id' => ['required', 'integer'],
+            'changes' => ['required', 'array'],
+            'changes.user' => ['nullable', 'array'],
+            'changes.user.name' => ['sometimes', 'required', 'string', 'max:120'],
+            'changes.user.email' => ['sometimes', 'required', 'email', 'max:190'],
+            'changes.user.locale' => ['sometimes', 'nullable', 'in:fr,ar,en'],
+            'changes.password_hash' => ['nullable', 'string', 'max:255'],
+            'changes.business' => ['nullable', 'array'],
+            'changes.business.name' => ['sometimes', 'required', 'string', 'max:120'],
+            'changes.business.*' => ['nullable', 'string', 'max:255'],
+            'changes.logo_url' => ['nullable', 'string', 'max:500'],
+        ]);
+        if (isset($data['changes']['user']['email'])) {
+            $data['changes']['user']['email'] = mb_strtolower($data['changes']['user']['email']);
+        }
+        $r = \App\Apps\Sync::receive($data);
+
+        return response()->json($r, $r['status']);
+    }
 }

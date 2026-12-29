@@ -13,6 +13,39 @@ use Illuminate\Support\Str;
  */
 class LocalAccount
 {
+    /** Synchronisation des comptes liés (Sync) : le modèle du commerce et ses champs partagés avec les autres applis. */
+    public const BUSINESS = \App\Models\Shop::class;
+
+    public const SYNC = ['name', 'phone', 'whatsapp', 'address', 'wilaya'];
+
+    public function business(User $user): ?\App\Models\Shop
+    {
+        return $user->shop;
+    }
+
+    /** Valeurs reçues d'une autre appli, au format de celle-ci. */
+    public function incoming(array $values): array
+    {
+        if (array_key_exists('whatsapp', $values)) {
+            $values['whatsapp'] = \App\Support\WhatsApp::normalize($values['whatsapp']);
+        }
+
+        return $values;
+    }
+
+    public function storeLogo(\Illuminate\Database\Eloquent\Model $b, \Illuminate\Http\UploadedFile $file): void
+    {
+        $b->logo_path = app(\App\Services\ImageService::class)->storeLogo($file, "shops/{$b->id}", $b->logo_path);
+        $b->save();
+    }
+
+    public function removeLogo(\Illuminate\Database\Eloquent\Model $b): void
+    {
+        app(\App\Services\ImageService::class)->delete($b->logo_path);
+        $b->logo_path = null;
+        $b->save();
+    }
+
     public function profile(User $user): array
     {
         $s = $user->shop;

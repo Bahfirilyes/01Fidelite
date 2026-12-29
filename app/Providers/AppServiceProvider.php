@@ -19,6 +19,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // comptes liés « Mes applications » : profil synchronisé entre les applis 01Consulting
+        \App\Apps\Sync::boot();
         // réglages de la plateforme saisis dans l'admin (table settings)
         \App\Support\Settings::apply();
     }

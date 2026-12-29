@@ -10,6 +10,11 @@ class AppLink extends Model
 {
     protected $fillable = ['user_id', 'app', 'account_id', 'name'];
 
+    protected function casts(): array
+    {
+        return ['sync_pending' => 'array'];
+    }
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

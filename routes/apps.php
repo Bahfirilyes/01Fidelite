@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Route;
 Route::middleware(['api', AppsToken::class, 'throttle:60,1,apps'])->prefix('api/apps')->group(function () {
     Route::post('/provision', [ApiController::class, 'provision']);
     Route::post('/sso', [ApiController::class, 'sso']);
+    Route::post('/sync', [ApiController::class, 'sync']);
 });
 
 Route::middleware(['web', 'auth', config('apps.panel')])->group(function () {
