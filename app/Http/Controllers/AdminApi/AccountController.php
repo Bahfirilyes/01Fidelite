@@ -203,15 +203,11 @@ class AccountController extends Controller
 
     /**
      * Lien de connexion signé (2 min, usage unique) au tableau de bord du client.
-     * portal=1 : ouvert par le client lui-même depuis son espace 01Consulting (pas de bandeau « mode administrateur »).
      */
     public function impersonate(Request $request, Shop $shop)
     {
         abort_unless($shop->owner, 404);
         $params = ['user' => $shop->owner->id, 'n' => Str::random(24)];
-        if ($request->boolean('portal')) {
-            $params['portal'] = 1;
-        }
 
         return ['url' => URL::temporarySignedRoute('sso', now()->addMinutes(2), $params)];
     }

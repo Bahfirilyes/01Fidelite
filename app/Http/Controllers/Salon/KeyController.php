@@ -12,6 +12,7 @@ class KeyController extends Controller
     public function store(Request $request)
     {
         $shop = $request->attributes->get('shop');
+        \App\Apps\Apps::forget($request->user(), 'salon');
         $key = 'fid_'.Str::random(40);
         $shop->forceFill([
             'salon_key' => $key,
@@ -24,6 +25,7 @@ class KeyController extends Controller
 
     public function destroy(Request $request)
     {
+        \App\Apps\Apps::forget($request->user(), 'salon');
         $request->attributes->get('shop')->forceFill([
             'salon_key' => null, 'salon_key_hash' => null,
             'salon_url' => null, 'salon_name' => null, 'salon_queue' => false, 'salon_booking' => false, 'salon_linked_at' => null,

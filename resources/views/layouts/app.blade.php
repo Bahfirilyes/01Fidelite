@@ -47,6 +47,7 @@
                 <a href="{{ $shop->publicUrl() }}" target="_blank" rel="noopener" class="nav-link">{{ __('Voir la page client') }} ↗</a>
             @endisset
         </nav>
+        @include('apps.nav')
         <div class="mt-auto p-4 border-t border-white/10">
             <div class="px-3 text-sm"><b class="block truncate">{{ $user->name }}</b><span class="block truncate text-xs text-[#8ea3c4]">{{ $user->email }}</span></div>
             @include('partials.lang-switch', ['class' => 'mt-2'])
@@ -59,13 +60,6 @@
             <span class="flex items-center gap-2"><img src="{{ asset('img/logo-01-white.png') }}" alt="01" width="51" height="28" class="h-7 w-auto"><b class="font-semibold text-[#6cc4f5]">Fidélité</b></span>
             <button type="button" data-toggle-nav class="btn btn-sm bg-white/10 hover:bg-white/20" aria-controls="side">{{ __('Menu') }}</button>
         </header>
-
-        @if (session('portal'))
-            <div class="sticky top-0 z-40 flex items-center gap-3 bg-navy px-4 py-2 text-sm font-semibold text-white max-lg:top-16">
-                <a href="{{ rtrim(config('services.admin_api.admin_url'), '/') }}/espace" class="inline-flex items-center gap-1.5 rounded-lg bg-white/10 px-3 py-1 hover:bg-white/20">{{ __('Mon espace 01Consulting') }}</a>
-                <span class="text-[#b9c8de] max-sm:hidden">{{ __('Tous vos produits avec un seul compte') }}</span>
-            </div>
-        @endif
         @if (session('impersonated'))
             <div class="sticky top-0 z-40 flex flex-wrap items-center justify-center gap-3 bg-amber-400 px-4 py-2 text-sm font-semibold text-navy max-lg:top-16">
                 {{ __('Vous êtes dans l\'espace de « :name » (mode administrateur).', ['name' => $shop->name ?? $user->name]) }}

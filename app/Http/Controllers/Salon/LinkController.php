@@ -24,7 +24,12 @@ class LinkController extends Controller
             'salon_url' => ['required', 'url', 'max:255'],
             'queue' => ['boolean'],
             'booking' => ['boolean'],
+            'salon_id' => ['nullable', 'integer'],
         ]);
+        // « Mes applications » : passage d'une appli à l'autre pour le même commerçant
+        if (! empty($data['salon_id']) && $shop->owner) {
+            \App\Apps\Apps::remember($shop->owner, 'salon', (int) $data['salon_id'], $data['salon_name']);
+        }
         $shop->forceFill([
             'salon_name' => $data['salon_name'],
             'salon_url' => $data['salon_url'],
@@ -33,12 +38,16 @@ class LinkController extends Controller
             'salon_linked_at' => $shop->salon_linked_at ?? now(),
         ])->saveQuietly();
 
-        return response()->json(['name' => $shop->name, 'join_url' => $shop->publicUrl()]);
+        return response()->json(['name' => $shop->name, 'join_url' => $shop->publicUrl(), 'account_id' => $shop->id]);
     }
 
     public function unlink(Request $request)
     {
-        $this->shop($request)->forceFill(['salon_url' => null, 'salon_name' => null, 'salon_queue' => false, 'salon_booking' => false, 'salon_linked_at' => null])->saveQuietly();
+        $shop = $this->shop($request);
+        if ($shop->owner) {
+            \App\Apps\Apps::forget($shop->owner, 'salon');
+        }
+        $shop->forceFill(['salon_url' => null, 'salon_name' => null, 'salon_queue' => false, 'salon_booking' => false, 'salon_linked_at' => null])->saveQuietly();
 
         return response()->json(['ok' => true]);
     }
