@@ -5,6 +5,7 @@
 @if ($placeholder)<div class="mt-6">@include('partials.access-section')</div>@endif
 <div class="mt-6">@include('partials.poster-section')</div>
 <div class="mt-6">@include('partials.install-app')</div>
+@if ($shop->salon_key || in_array($shop->activity, ['coiffeur', 'beaute', 'hammam'], true))<div class="mt-6">@include('partials.salon-section')</div>@endif
 <div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[1fr_320px]">
     <form method="post" action="{{ route('settings.update') }}" enctype="multipart/form-data" class="grid content-start gap-6">
         @csrf @method('put')

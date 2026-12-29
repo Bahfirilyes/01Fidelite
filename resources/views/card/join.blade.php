@@ -25,6 +25,8 @@
         @if ($referrer)<p class="invited">{{ $shop->isPoints() ? __('card.invited_by_points', ['name' => $referrer->name]) : __('card.invited_by', ['name' => $referrer->name]) }}</p>@endif
     </section>
 
+    @include('card.salon-links')
+
     @if ($full)
         <p class="flash err">{{ __('card.full') }}</p>
     @else

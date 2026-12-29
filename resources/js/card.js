@@ -96,6 +96,8 @@ async function initPush(box) {
     };
     const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+    // navigateur intégré (Facebook, Instagram, Messenger, TikTok… ou WebView) : il refuse toujours les notifications
+    const inapp = /FBAN|FBAV|FB_IAB|FBIOS|Instagram|Messenger|TikTok|musical_ly|Snapchat|Line\/|; wv\)/i.test(navigator.userAgent);
     if (!('serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window)) {
         if (ios && !standalone) show('ios');
         return;
@@ -109,6 +111,13 @@ async function initPush(box) {
     const send = (method, body) => json(method, box.dataset.url, body);
     // échec : noté dans le journal du serveur (cause visible sans avoir le téléphone en main)
     const log = (step, err) => json('POST', box.dataset.log, { step, error: String((err && (err.name + ': ' + err.message)) || err), standalone }).catch(() => {});
+    // « refusé » par le téléphone : la cause n'est pas toujours un blocage dans le navigateur
+    // (navigateur de Facebook/Instagram, appli installée dont les notifications sont coupées dans Android,
+    // notifications de Chrome coupées dans Android, navigation privée, ou demande refusée plusieurs fois)
+    const denied = (where, before) => {
+        log('denied-' + where, 'permission=' + Notification.permission + ' avant=' + before + (inapp ? ' inapp' : ''));
+        show(inapp ? 'inapp' : (standalone ? 'denied-app' : 'denied'));
+    };
     const key = (b64) => {
         const raw = atob((b64 + '='.repeat((4 - (b64.length % 4)) % 4)).replace(/-/g, '+').replace(/_/g, '/'));
         return Uint8Array.from(raw, (c) => c.charCodeAt(0));
@@ -127,8 +136,9 @@ async function initPush(box) {
         let step = 'permission';
         try {
             // demandée en premier, directement au clic (sinon le téléphone peut ignorer la demande)
+            const before = Notification.permission;
             const perm = await Notification.requestPermission();
-            if (perm === 'denied') return show('denied');
+            if (perm === 'denied') return denied('click', before);
             if (perm !== 'granted') return show('off', 'dismissed');
             step = 'service-worker';
             const reg = await Promise.race([ready, new Promise((_, no) => setTimeout(() => no(new Error('timeout')), 15000))]);
@@ -167,7 +177,13 @@ async function initPush(box) {
     });
 
     // état de départ
-    if (Notification.permission === 'denied') return show('denied');
+    // retour sur la page après avoir changé les réglages : on revérifie sans recharger
+    box.querySelectorAll('[data-push-retry]').forEach((b) => b.addEventListener('click', () => location.reload()));
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && Notification.permission !== 'denied' && !box.querySelector('[data-state="on"]:not([hidden])')
+            && box.querySelector('[data-state^="denied"]:not([hidden]), [data-state="inapp"]:not([hidden])')) location.reload();
+    });
+    if (Notification.permission === 'denied') return denied('start', 'denied');
     show('off');
     try {
         const reg = await ready;

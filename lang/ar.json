@@ -448,5 +448,19 @@
     "Étoile": "نجمة",
     "Évite les tampons en double lors d'une même visite.": "يمنع تكرار الطوابع في نفس الزيارة.",
     "✓ L'application est installée : ouvrez-la depuis l'icône 01Fidélité de votre écran d'accueil.": "✓ التطبيق مثبّت: افتحه من أيقونة 01Fidélité على شاشتك الرئيسية.",
-    "📍 Je suis dans mon commerce": "📍 أنا في محلي"
+    "📍 Je suis dans mon commerce": "📍 أنا في محلي",
+    "tampon 01Salon": "ختم 01Salon",
+    "01Salon : file d'attente et rendez-vous": "01Salon: طابور الانتظار والمواعيد",
+    "Lié au salon « :name » depuis le :date.": "مربوط بالصالون « :name » منذ ⁦:date⁩.",
+    "Chaque client servi dans 01Salon reçoit automatiquement un tampon sur sa carte.": "كل زبون تمّت خدمته في 01Salon يحصل تلقائياً على ختم في بطاقته.",
+    "Votre affiche QR reste la même : la carte propose aussi « Prendre mon tour » et « Réserver ».": "ملصق QR يبقى نفسه: البطاقة تقترح أيضاً « خذ دورك » و« احجز موعد ».",
+    "Vous utilisez aussi 01Salon pour votre salon de coiffure ? Créez une clé de liaison et collez-la dans 01Salon › Paramètres › Carte de fidélité : un seul QR code pour tout, et un tampon automatique à chaque client servi.": "تستعمل أيضاً 01Salon لصالون الحلاقة؟ أنشئ مفتاح ربط والصقه في 01Salon › الإعدادات › بطاقة الوفاء: رمز QR واحد لكل شيء، وختم تلقائي لكل زبون تمّت خدمته.",
+    "Copier": "نسخ",
+    "Créer une nouvelle clé ? L'ancienne liaison sera coupée.": "إنشاء مفتاح جديد؟ سيتم قطع الربط القديم.",
+    "Nouvelle clé": "مفتاح جديد",
+    "Supprimer la liaison avec 01Salon ?": "حذف الربط مع 01Salon؟",
+    "Supprimer la liaison": "حذف الربط",
+    "Créer une clé de liaison": "إنشاء مفتاح ربط",
+    "Clé de liaison créée : copiez-la dans 01Salon › Paramètres › Carte de fidélité.": "تم إنشاء مفتاح الربط: انسخه في 01Salon › الإعدادات › بطاقة الوفاء.",
+    "Liaison avec 01Salon supprimée.": "تم حذف الربط مع 01Salon."
 }

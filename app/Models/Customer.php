@@ -195,7 +195,7 @@ class Customer extends Model
     }
 
     /** Tampons donnés lors d'une vraie visite au commerce (pas le tampon de bienvenue ni celui du parrainage). */
-    public const VISIT_METHODS = ['code', 'scan', 'manual'];
+    public const VISIT_METHODS = ['code', 'scan', 'manual', 'salon'];
 
     /**
      * Première visite d'un ami parrainé : le parrain gagne un tampon (une seule fois par ami).

@@ -79,7 +79,7 @@
         <ul class="mt-3 grid gap-3 text-sm">
             @forelse ($recent as $e)
                 <li class="flex items-center justify-between gap-3">
-                    <span class="truncate"><b class="text-navy">{{ $e->customer?->name ?? '—' }}</b> · {{ $e->type === 'reward' ? '🎁 '.__('cadeau remis') : ($e->method === 'referral' ? '🤝 '.__('tampon de parrainage') : __('tampon')) }}</span>
+                    <span class="truncate"><b class="text-navy">{{ $e->customer?->name ?? '—' }}</b> · {{ $e->type === 'reward' ? '🎁 '.__('cadeau remis') : ($e->method === 'referral' ? '🤝 '.__('tampon de parrainage') : ($e->method === 'salon' ? '💈 '.__('tampon 01Salon') : __('tampon'))) }}</span>
                     <span class="whitespace-nowrap text-muted">{{ $e->created_at->isToday() ? $e->created_at->format('H:i') : $e->created_at->format('d/m') }}</span>
                 </li>
             @empty

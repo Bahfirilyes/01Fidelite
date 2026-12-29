@@ -207,6 +207,8 @@
         </section>
     @endif
 
+    @include('card.salon-links')
+
     @if ($links = $shop->links())
         <section class="links">
             @isset($links['google'])<a class="btn ghost" href="{{ $links['google'] }}" target="_blank" rel="noopener">★ {{ __('card.review') }}</a>@endisset
@@ -234,7 +236,9 @@
             </div>
             <p class="push-state push-ok" data-state="on" hidden>🔔 {{ __('card.push_on') }} · <button type="button" class="linkish" data-push-off>{{ __('card.push_disable') }}</button></p>
             <p class="push-state hint" data-state="ios" hidden>{{ __('card.push_ios') }}</p>
-            <p class="push-state hint" data-state="denied" hidden>{{ __('card.push_denied') }}</p>
+            <div class="push-state hint" data-state="denied" hidden>{{ __('card.push_denied') }} <button type="button" class="linkish" data-push-retry>{{ __('card.push_retry') }}</button></div>
+            <div class="push-state hint" data-state="denied-app" hidden>{{ __('card.push_denied_app', ['shop' => $shop->name]) }} <button type="button" class="linkish" data-push-retry>{{ __('card.push_retry') }}</button></div>
+            <p class="push-state hint" data-state="inapp" hidden>{{ __('card.push_inapp') }}</p>
             <p class="push-state hint push-warn" data-state="dismissed" hidden>{{ __('card.push_dismissed') }}</p>
             <p class="push-state hint push-warn" data-state="error" hidden>{{ __('card.push_error') }}</p>
         </section>

@@ -24,7 +24,7 @@ class Shop extends Model
         'plan', 'expires_at', 'is_active',
     ];
 
-    protected $hidden = ['stamp_code'];
+    protected $hidden = ['stamp_code', 'salon_key', 'salon_key_hash'];
 
     protected function casts(): array
     {
@@ -32,6 +32,10 @@ class Shop extends Model
             'locales' => 'array',
             'reward' => 'array',
             'stamp_code' => 'encrypted',
+            'salon_key' => 'encrypted',
+            'salon_queue' => 'boolean',
+            'salon_booking' => 'boolean',
+            'salon_linked_at' => 'datetime',
             'welcome_stamp' => 'boolean',
             'referral' => 'boolean',
             'push_auto' => 'boolean',
@@ -349,6 +353,26 @@ class Shop extends Model
 
             return $size && $size[1] > 0 && $size[0] / $size[1] >= 1.8;
         });
+    }
+
+    /* ---------- 01Salon ---------- */
+
+    /** Liens « Prendre mon tour / Réserver » affichés sur la carte quand le commerce est lié à 01Salon. */
+    public function salonLinks(): array
+    {
+        if (! $this->salon_url || ! $this->salon_linked_at) {
+            return [];
+        }
+
+        return array_filter([
+            'queue' => $this->salon_queue ? $this->salon_url : null,
+            'booking' => $this->salon_booking ? rtrim($this->salon_url, '/').'/reserver' : null,
+        ]);
+    }
+
+    public static function findBySalonKey(?string $key): ?self
+    {
+        return $key ? static::where('salon_key_hash', hash('sha256', $key))->first() : null;
     }
 
     public function publicUrl(): string
