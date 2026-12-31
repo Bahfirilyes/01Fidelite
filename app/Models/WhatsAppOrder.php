@@ -27,7 +27,8 @@ class WhatsAppOrder extends Model
     {
         $parts = [];
         if ($this->plan) {
-            $parts[] = config("fidelite.plans.{$this->plan}.name", $this->plan).' · 1 an';
+            $parts[] = config("fidelite.packs.{$this->plan}.name") ?? config("fidelite.plans.{$this->plan}.name", $this->plan);
+            $parts[array_key_last($parts)] .= ' · 1 an';
         }
         if ($this->nfc) {
             $parts[] = 'affiche NFC';

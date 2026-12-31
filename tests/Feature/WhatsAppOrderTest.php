@@ -52,6 +52,14 @@ class WhatsAppOrderTest extends TestCase
         $this->assertSame([null, true, 'baridimob', 1500, '0661223344'], [$order->plan, $order->nfc, $order->payment, $order->price, $order->phone]);
     }
 
+    public function test_pack_salon_note_avec_son_prix(): void
+    {
+        $this->botSays('[[COMMANDE: pack-pro | baridimob | Coiffure Amine | Blida | ]]');
+
+        $order = WhatsAppOrder::sole();
+        $this->assertSame(['pack_pro', 9900, 'Pack Pro 01Salon + 01Fidélité · 1 an'], [$order->plan, $order->price, $order->label()]);
+    }
+
     public function test_ligne_sans_formule_ignoree(): void
     {
         $this->botSays('[[COMMANDE: rien | cod | X | Y | ]]');

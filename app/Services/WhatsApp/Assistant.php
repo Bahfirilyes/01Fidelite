@@ -344,6 +344,8 @@ class Assistant
             '{{rip}}' => (string) config('whatsapp.payment_rip'),
             '{{price_essentiel}}' => number_format((int) config('fidelite.plans.essentiel.price'), 0, ',', ' '),
             '{{price_pro}}' => number_format((int) config('fidelite.plans.pro.price'), 0, ',', ' '),
+            '{{price_pack_essentiel}}' => number_format((int) config('fidelite.packs.pack_essentiel.price'), 0, ',', ' '),
+            '{{price_pack_pro}}' => number_format((int) config('fidelite.packs.pack_pro.price'), 0, ',', ' '),
             '{{activities}}' => collect(config('fidelite.activities'))->map(fn ($label, $code) => "$code ($label)")->implode(', '),
         ]);
     }

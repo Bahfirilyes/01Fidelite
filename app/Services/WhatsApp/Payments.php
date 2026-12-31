@@ -75,6 +75,9 @@ class Payments
         if (! $shop) {
             return 'aucune carte à ce numéro';
         }
+        if (str_contains($plan, 'pack') || str_contains($plan, 'salon')) {
+            return 'pack 01Salon + 01Fidélité : à activer par l\'équipe';
+        }
         if (! in_array($plan, self::PLANS, true)) {
             return 'formule inconnue';
         }

@@ -165,6 +165,12 @@ return [
     // affiche NFC fabriquée sur commande (DA, paiement unique)
     'nfc_price' => 1500,
 
+    // packs avec 01Salon (file d'attente et rendez-vous des coiffeurs), prix par an ; 'was' = les deux séparément
+    'packs' => [
+        'pack_essentiel' => ['name' => 'Pack Essentiel 01Salon + 01Fidélité', 'price' => 7500, 'was' => 9400],
+        'pack_pro' => ['name' => 'Pack Pro 01Salon + 01Fidélité', 'price' => 9900, 'was' => 13400],
+    ],
+
     'trial_plan' => 'pro',
     'fallback_plan' => 'gratuit',
 
