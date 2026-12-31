@@ -39,6 +39,7 @@ return [
         'clients' => ['file' => 'video/formation/08-clients.mp4', 'caption' => 'تكوين 01Fidélité: قائمة الزبائن والتذكير'],
         'notifications' => ['file' => 'video/formation/09-notifications.mp4', 'caption' => 'تكوين 01Fidélité: الإشعارات'],
         'parrainage' => ['file' => 'video/formation/10-parrainage-stats-pro.mp4', 'caption' => 'تكوين 01Fidélité: الإحالة والإحصائيات وباقة Pro'],
+        'iphone' => ['file' => 'video/formation/11-installer-iphone.mp4', 'caption' => 'كيف يثبّت زبونك بطاقة الوفاء على الآيفون، في 4 لمسات'],
         'formation' => ['file' => 'video/formation/formation-complete.mp4', 'caption' => 'تكوين 01Fidélité كامل، خطوة بخطوة'],
     ],
 
