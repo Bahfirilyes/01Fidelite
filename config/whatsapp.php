@@ -53,6 +53,11 @@ return [
     'model' => env('WHATSAPP_CLAUDE_MODEL', 'claude-opus-5-6'),
     'effort' => env('WHATSAPP_CLAUDE_EFFORT', 'low'),     // low | medium | high : low = réponses rapides
     'history' => 40,                                      // derniers messages envoyés à Claude
+    // relecture de la nuit : le robot tire des leçons de ses conversations (supprimables dans l'admin central)
+    'learn' => [
+        'enabled' => (bool) env('WHATSAPP_LEARN', true),
+        'at' => env('WHATSAPP_LEARN_AT', '23:40'),
+    ],
     'images' => (int) env('WHATSAPP_IMAGES', 3),          // dernières photos du client montrées à l'IA (0 = aucune)
 
     // Attente avant de répondre, pour regrouper les messages envoyés à la suite (secondes)

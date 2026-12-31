@@ -60,6 +60,20 @@ class WhatsAppOrderTest extends TestCase
         $this->assertSame(['pack_pro', 9900, 'Pack Pro 01Salon + 01Fidélité · 1 an'], [$order->plan, $order->price, $order->label()]);
     }
 
+    public function test_salon_le_robot_est_pousse_a_proposer_le_pack_une_fois(): void
+    {
+        $context = fn ($c) => (fn () => $this->clientContext($c))->call(app(Assistant::class), $c);
+        $c = WhatsAppConversation::create(['wa_id' => '213555000222', 'name' => 'Karim']);
+        $c->messages()->create(['wamid' => 's1', 'direction' => 'in', 'author' => 'client', 'body' => 'Bonjour, comment ça marche ?']);
+        $this->assertStringNotContainsString('salon', $context($c));
+
+        $c->messages()->create(['wamid' => 's2', 'direction' => 'in', 'author' => 'client', 'body' => 'أنا حلاق في البليدة']);
+        $this->assertStringContainsString('présente-le dans cette réponse', $context($c));
+
+        $c->messages()->create(['wamid' => 's3', 'direction' => 'out', 'author' => 'bot', 'body' => 'عندنا عرض خاص: 01Fidélité مع 01Salon.']);
+        $this->assertStringContainsString('déjà été présenté', $context($c));
+    }
+
     public function test_ligne_sans_formule_ignoree(): void
     {
         $this->botSays('[[COMMANDE: rien | cod | X | Y | ]]');

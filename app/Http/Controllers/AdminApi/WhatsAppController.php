@@ -29,6 +29,11 @@ class WhatsAppController extends Controller
             ],
             'flash_offer' => FlashOffer::summary(),
             'unanswered' => WhatsAppCatchUp::pending()->count(),
+            'lessons' => [
+                'last_run' => Cache::get('whatsapp.learn.last_run'),
+                'items' => \App\Models\WhatsAppLesson::where('active', true)->orderByDesc('id')->get()
+                    ->map(fn ($l) => ['id' => $l->id, 'text' => $l->text, 'at' => $l->created_at?->toIso8601String()])->all(),
+            ],
             // preuves de paiement reçues par le robot ces 30 derniers jours, à vérifier sur BaridiMob
             'payments' => WhatsAppPayment::with('shop', 'conversation')->where('created_at', '>=', now()->subDays(30))
                 ->latest('id')->limit(20)->get()->map(fn (WhatsAppPayment $p) => [
@@ -116,6 +121,14 @@ class WhatsAppController extends Controller
     }
 
     /** Preuve de paiement fausse ou virement non reçu : le commerce retrouve sa formule et son échéance d'avant. */
+    /** Leçon jugée mauvaise par le propriétaire : le robot ne l'applique plus. */
+    public function forgetLesson(\App\Models\WhatsAppLesson $lesson)
+    {
+        $lesson->update(['active' => false]);
+
+        return ['message' => 'Leçon retirée : le robot ne l\'applique plus.'];
+    }
+
     public function cancelPayment(WhatsAppPayment $payment)
     {
         Payments::cancel($payment);

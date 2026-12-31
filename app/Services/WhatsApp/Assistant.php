@@ -218,6 +218,50 @@ class Assistant
         return trim($text) !== '' ? trim($text) : null;
     }
 
+    /** Demande ponctuelle hors conversation (relecture de la nuit) : une consigne, un texte, la réponse brute. */
+    public function ask(string $system, string $prompt): ?string
+    {
+        if (config('whatsapp.ai') === 'claude') {
+            $response = $this->client()->beta->messages->create(
+                model: config('whatsapp.model'),
+                maxTokens: 4000,
+                system: $system,
+                messages: [['role' => 'user', 'content' => $prompt]],
+                outputConfig: ['effort' => config('whatsapp.effort')],
+                fallbacks: 'default',
+                betas: ['server-side-fallback-2026-07-01'],
+            );
+            if ($response->stopReason === 'refusal') {
+                return null;
+            }
+            $text = '';
+            foreach ($response->content as $block) {
+                if ($block->type === 'text') {
+                    $text .= $block->text;
+                }
+            }
+
+            return trim($text) ?: null;
+        }
+
+        $response = Http::withHeaders(['x-goog-api-key' => (string) config('whatsapp.gemini_key')])
+            ->acceptJson()->timeout(90)
+            ->retry(3, 5000, fn ($e) => $e instanceof \Illuminate\Http\Client\ConnectionException
+                || in_array($e->response?->status(), [429, 500, 503], true), throw: false)
+            ->withOptions(['force_ip_resolve' => 'v4'])
+            ->post(sprintf('https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent', config('whatsapp.gemini_model')), [
+                'systemInstruction' => ['parts' => [['text' => $system]]],
+                'contents' => [['role' => 'user', 'parts' => [['text' => $prompt]]]],
+                'generationConfig' => ['maxOutputTokens' => 4096, 'responseMimeType' => 'application/json'],
+            ]);
+        if ($response->failed()) {
+            throw new RuntimeException('Gemini : requête refusée ('.$response->status().') '.$response->body());
+        }
+
+        return trim(collect($response->json('candidates.0.content.parts', []))
+            ->reject(fn ($part) => ! empty($part['thought']))->pluck('text')->implode('')) ?: null;
+    }
+
     /** Historique au format de l'API : client = user ; bot et propriétaire = assistant. */
     private function messages(WhatsAppConversation $conversation): array
     {
@@ -257,7 +301,27 @@ class Assistant
     /** Fiche du client pour le robot : sa carte, sa commande en cours, et les questions déjà posées. */
     private function clientContext(WhatsAppConversation $conversation): string
     {
-        return "## Ce client\n\n".$this->shopContext($conversation).$this->orderContext($conversation).$this->askedContext($conversation);
+        return "## Ce client\n\n".$this->shopContext($conversation).$this->orderContext($conversation).$this->salonContext($conversation).$this->askedContext($conversation);
+    }
+
+    /** Mots qui disent « salon » (coiffure, barbier, esthétique), en français, en arabe et en darija. */
+    public const SALON_WORDS = '/(coiff|barb|salon de beaut|esth[ée]ti|institut|onglerie|ongles|manucure|hammam|spa\b|حلا[قّ]|حلاقة|كوافير|كوافور|تجميل|حمام|اظافر|أظافر|barber|hair|beauty)/iu';
+
+    /** Salon de coiffure ou d'esthétique pas encore informé du pack 01Salon + 01Fidélité : le rappeler au robot maintenant. */
+    private function salonContext(WhatsAppConversation $conversation): string
+    {
+        $shop = Onboarding::shopFor($conversation);
+        $isSalon = in_array($shop?->activity, ['coiffeur', 'beaute', 'hammam'], true)
+            || $conversation->messages()->where('direction', 'in')->latest('id')->limit(30)->pluck('body')
+                ->contains(fn ($b) => $b && preg_match(self::SALON_WORDS, $b));
+        if (! $isSalon) {
+            return '';
+        }
+        $offered = $conversation->messages()->where('direction', 'out')->where('body', 'like', '%01Salon%')->exists();
+
+        return $offered
+            ? "\n- **Salon** (coiffure ou esthétique) : le pack 01Salon + 01Fidélité lui a déjà été présenté ; ne le représente pas, sauf s'il en reparle.\n"
+            : "\n- **C'est un salon** (coiffure ou esthétique) et tu ne lui as pas encore parlé du pack 01Salon + 01Fidélité : **présente-le dans cette réponse** (voir « Pack 01Salon + 01Fidélité »), après avoir répondu à sa question, en écrivant bien le mot 01Salon.\n";
     }
 
     private function shopContext(WhatsAppConversation $conversation): string
@@ -347,7 +411,7 @@ class Assistant
             '{{price_pack_essentiel}}' => number_format((int) config('fidelite.packs.pack_essentiel.price'), 0, ',', ' '),
             '{{price_pack_pro}}' => number_format((int) config('fidelite.packs.pack_pro.price'), 0, ',', ' '),
             '{{activities}}' => collect(config('fidelite.activities'))->map(fn ($label, $code) => "$code ($label)")->implode(', '),
-        ]);
+        ]).Learner::promptSection();
     }
 
     private function client(): Client
