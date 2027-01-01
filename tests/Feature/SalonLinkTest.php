@@ -38,15 +38,17 @@ class SalonLinkTest extends TestCase
         $this->withToken($key)->postJson('/api/salon/link', ['salon_name' => 'Barber Yacine', 'salon_url' => 'https://salon.test/s/barber-yacine', 'queue' => true, 'booking' => true])
             ->assertOk()->assertJson(['join_url' => $shop->publicUrl()]);
 
+        // avant la carte : présentation (tour, rendez-vous, cadeau), pas de bouton vers le salon, numéro obligatoire
         $this->get($shop->publicUrl().'?lang=fr')->assertOk()
-            ->assertSee('https://salon.test/s/barber-yacine', false)
-            ->assertSee('https://salon.test/s/barber-yacine/reserver', false)
-            ->assertSee('Prendre mon tour');
+            ->assertSee('Votre tour à distance')->assertSee('Vos rendez-vous')->assertSee('Votre cadeau fidélité')
+            ->assertSee('Obligatoire : pour prendre votre tour', false)
+            ->assertDontSee('salon.test', false);
+        $this->post(route('card.store', $shop->slug), ['name' => 'Amine'])->assertSessionHasErrors('phone');
 
-        // nouvelle clé : l'ancienne ne marche plus et les boutons disparaissent
+        // nouvelle clé : l'ancienne ne marche plus et la présentation du salon disparaît
         $this->key($shop);
         $this->withToken($key)->postJson('/api/salon/stamp', ['phone' => '0770112233', 'name' => 'Amine'])->assertUnauthorized();
-        $this->get($shop->publicUrl().'?lang=fr')->assertDontSee('salon.test', false);
+        $this->get($shop->publicUrl().'?lang=fr')->assertDontSee('Votre tour à distance');
     }
 
     public function test_tampon_client_existant_ou_inscrit_par_son_numero(): void

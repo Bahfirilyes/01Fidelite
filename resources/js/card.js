@@ -1,3 +1,5 @@
+import './card-salon.js';
+
 // Fenêtre de saisie du code commerçant + pavé numérique
 document.addEventListener('click', (e) => {
     const open = e.target.closest('[data-open]');

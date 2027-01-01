@@ -35,6 +35,16 @@ Route::prefix('c/{shop:slug}')->name('card.')->group(function () {
     Route::post('/k/{token}/push/log', [CardController::class, 'pushLog'])->middleware('throttle:5,1')->name('push.log');
     Route::post('/k/{token}/install/log', [CardController::class, 'installLog'])->middleware('throttle:10,1,install')->name('install.log');
     Route::get('/k/{token}/manifest.webmanifest', [CardController::class, 'manifest'])->name('manifest');
+    // commerce lié à 01Salon : la file et les rendez-vous du salon dans la carte (une seule carte)
+    Route::prefix('/k/{token}/salon')->name('salon.')->controller(\App\Http\Controllers\CardSalonController::class)->middleware('throttle:60,1')->group(function () {
+        Route::get('/', 'state')->name('state');
+        Route::post('/telephone', 'phone')->middleware('throttle:10,1')->name('phone');
+        Route::post('/tour', 'takeTicket')->name('ticket');
+        Route::post('/tour/annuler', 'cancelTicket')->name('ticket.cancel');
+        Route::get('/creneaux', 'slots')->name('slots');
+        Route::post('/rdv', 'book')->middleware('throttle:10,1')->name('book');
+        Route::post('/rdv/{booking}/annuler', 'cancelBooking')->whereNumber('booking')->name('book.cancel');
+    });
     Route::get('/k/{token}/wallet/google', [WalletController::class, 'google'])->middleware('throttle:10,1,wallet')->name('wallet.google');
     Route::get('/k/{token}/wallet/apple', [WalletController::class, 'apple'])->middleware('throttle:10,1,wallet')->name('wallet.apple');
 });

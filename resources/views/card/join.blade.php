@@ -20,12 +20,20 @@
             <p class="lead">{{ __('card.join_reward', ['n' => $shop->stamps_required]) }}</p>
         @endif
         <p class="reward-big">{{ $shop->tr('reward', app()->getLocale(), $shop->activeDefaultLocale()) }}</p>
-        <p class="muted">{{ $shop->isPoints() ? __('card.join_how_points') : __('card.join_how') }}</p>
+        @if ($shop->salonLinked())
+            {{-- salon lié à 01Salon : une seule carte pour le tour, les rendez-vous et la fidélité --}}
+            <p class="muted">{{ __('card.join_salon_intro') }}</p>
+            <ul class="features">
+                @if ($shop->salon_queue)<li><span aria-hidden="true">💈</span>{{ __('card.join_f_queue') }}</li>@endif
+                @if ($shop->salon_booking)<li><span aria-hidden="true">📅</span>{{ __('card.join_f_booking') }}</li>@endif
+                <li><span aria-hidden="true">🎁</span>{{ __('card.join_f_gift') }}</li>
+            </ul>
+        @else
+            <p class="muted">{{ $shop->isPoints() ? __('card.join_how_points') : __('card.join_how') }}</p>
+        @endif
         @if ($shop->welcome_stamp && (! $shop->isPoints() || $shop->bonus_points))<p class="badge">{{ $shop->isPoints() ? __('card.welcome_points', ['p' => $shop->bonus_points]) : __('card.welcome_stamp') }}</p>@endif
         @if ($referrer)<p class="invited">{{ $shop->isPoints() ? __('card.invited_by_points', ['name' => $referrer->name]) : __('card.invited_by', ['name' => $referrer->name]) }}</p>@endif
     </section>
-
-    @include('card.salon-links')
 
     @if ($full)
         <p class="flash err">{{ __('card.full') }}</p>
@@ -38,8 +46,8 @@
             @error('name')<p class="field-err">{{ $message }}</p>@enderror
 
             <label for="phone">{{ __('card.your_phone') }}</label>
-            <input id="phone" name="phone" value="{{ old('phone') }}" type="tel" inputmode="tel" maxlength="20" autocomplete="tel" dir="ltr">
-            <p class="hint">{{ __('card.phone_hint') }}</p>
+            <input id="phone" name="phone" value="{{ old('phone') }}" type="tel" inputmode="tel" maxlength="20" autocomplete="tel" dir="ltr" @required($shop->salonLinked())>
+            <p class="hint">{{ $shop->salonLinked() ? __('card.phone_hint_salon') : __('card.phone_hint') }}</p>
             @error('phone')<p class="field-err">{{ $message }}</p>@enderror
 
             <button class="btn">{{ __('card.create_card') }}</button>

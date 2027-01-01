@@ -9,6 +9,7 @@ Route::middleware(['api', 'throttle:120,1,salon'])->prefix('api/salon')->group(f
     Route::post('/link', [LinkController::class, 'link']);
     Route::delete('/link', [LinkController::class, 'unlink']);
     Route::post('/stamp', [LinkController::class, 'stamp']);
+    Route::post('/notify', [LinkController::class, 'notify']);
 });
 
 // espace commerçant : clé de liaison

@@ -41,11 +41,15 @@ class CardController extends Controller
 
         $data = $request->validate([
             'name' => ['required', 'string', 'max:60'],
-            'phone' => ['nullable', 'string', 'max:20'],
+            // salon lié à 01Salon : le numéro sert au tour, aux rendez-vous et aux tampons automatiques
+            'phone' => [$shop->salonLinked() ? 'required' : 'nullable', 'string', 'max:20'],
             'ref' => ['nullable', 'string', 'max:12'],
         ], [], ['name' => __('card.your_name'), 'phone' => __('card.your_phone')]);
 
         $phone = WhatsApp::normalize($data['phone'] ?? null);
+        if ($shop->salonLinked() && (! $phone || strlen($phone) < 9)) {
+            return back()->withInput()->withErrors(['phone' => __('card.phone_invalid')]);
+        }
         if ($phone && $shop->customers()->where('phone', $phone)->exists()) {
             return back()->withInput()->withErrors(['phone' => __('card.phone_taken')]);
         }

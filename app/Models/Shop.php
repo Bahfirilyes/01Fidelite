@@ -357,17 +357,20 @@ class Shop extends Model
 
     /* ---------- 01Salon ---------- */
 
-    /** Liens « Prendre mon tour / Réserver » affichés sur la carte quand le commerce est lié à 01Salon. */
-    public function salonLinks(): array
+    /** Lié à 01Salon : la carte du client affiche aussi la file et les rendez-vous du salon (une seule carte). */
+    public function salonLinked(): bool
     {
-        if (! $this->salon_url || ! $this->salon_linked_at) {
-            return [];
+        return filled($this->salon_url) && $this->salon_linked_at !== null && filled($this->salon_key);
+    }
+
+    /** Adresse de l'API « carte » du salon : https://…/s/{slug} → https://…/api/card/{slug}. */
+    public function salonApi(): ?string
+    {
+        if (! $this->salon_url || ! preg_match('~^(.*)/s/([^/?#]+)/?$~', $this->salon_url, $m)) {
+            return null;
         }
 
-        return array_filter([
-            'queue' => $this->salon_queue ? $this->salon_url : null,
-            'booking' => $this->salon_booking ? rtrim($this->salon_url, '/').'/reserver' : null,
-        ]);
+        return $m[1].'/api/card/'.$m[2];
     }
 
     public static function findBySalonKey(?string $key): ?self

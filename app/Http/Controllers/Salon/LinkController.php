@@ -12,7 +12,8 @@ use Illuminate\Support\Facades\DB;
 /**
  * API appelée par 01Salon, authentifiée par la clé de liaison du commerce (Paramètres › 01Salon).
  * - link : enregistre la page du salon (boutons « Prendre mon tour / Réserver » sur la carte) et renvoie le QR commun ;
- * - stamp : un client servi au salon gagne un tampon (retrouvé par son numéro, inscrit s'il n'a pas encore de carte).
+ * - stamp : un client servi au salon gagne un tampon (retrouvé par son numéro, inscrit s'il n'a pas encore de carte) ;
+ * - notify : notification d'un ticket ou rendez-vous pris depuis la carte, envoyée sur la carte.
  */
 class LinkController extends Controller
 {
@@ -98,6 +99,25 @@ class LinkController extends Controller
 
             return response()->json(['ok' => true, 'created' => $created, 'stamps' => $customer->stamps, 'total' => $shop->stamps_required, 'card_url' => $customer->cardUrl()]);
         });
+    }
+
+    /** Notification d'un ticket ou rendez-vous pris depuis la carte (« c'est bientôt votre tour »…) : envoyée sur la carte. */
+    public function notify(Request $request)
+    {
+        $shop = $this->shop($request);
+        $data = $request->validate([
+            'phone' => ['required', 'string', 'max:20'],
+            'title' => ['required', 'string', 'max:80'],
+            'body' => ['required', 'string', 'max:240'],
+        ]);
+        $phone = WhatsApp::normalize($data['phone']);
+        $customer = $phone ? $shop->customers()->where('phone', $phone)->first() : null;
+        if (! $customer) {
+            return response()->json(['error' => 'customer'], 404);
+        }
+        $customer->setRelation('shop', $shop);
+
+        return response()->json(['ok' => true, 'reached' => \App\Services\Push::send($customer, $data['title'], $data['body'])]);
     }
 
     private function shop(Request $request): Shop

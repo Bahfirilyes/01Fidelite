@@ -64,6 +64,10 @@
         <p class="center left">{{ $points ? __('card.amount_left', ['da' => number_format($customer->amountLeft(), 0, ',', "\u{00A0}")]) : trans_choice('card.stamps_left', $customer->stampsLeft(), ['n' => $customer->stampsLeft()]) }}</p>
     @endif
 
+    @if ($shop->salonLinked())
+        @include('card.salon-block')
+    @endif
+
     @if ($shop->acceptsCode() && $points)
         {{-- Carte à points : le commerçant tape le montant de l'achat puis son code --}}
         @if ($nextAt)
@@ -247,7 +251,6 @@
         </section>
     @endif
 
-    @include('card.salon-links')
 
     @if ($links = $shop->links())
         <section class="links">
