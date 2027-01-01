@@ -23,7 +23,7 @@ class Outbox
         $text = $this->payments->apply($conversation, $text);
         // commande (paiement à la livraison, affiche NFC) : notée pour l'admin central
         $text = $this->orders->apply($conversation, $text);
-        $text = Assistant::extractVideo($text, $wantsVideo, $videos);
+        $text = Assistant::joinNumbers(Assistant::extractVideo($text, $wantsVideo, $videos));
         $video = $wantsVideo ? Assistant::demoVideoUrl() : null;
         $sent = 0;
 

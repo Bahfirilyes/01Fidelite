@@ -232,4 +232,10 @@ class WhatsAppOnboardingTest extends TestCase
         config(['whatsapp.typing_cps' => 0]);
         $this->assertSame(0.0, (float) Assistant::humanDelay($msg, false));
     }
+
+    public function test_nombres_colles_pour_ne_pas_etre_inverses_en_arabe(): void
+    {
+        $this->assertSame('الباقة 13400 دج بدل 9400 دج، اتصل على 0555123456 أو +213699082386، 10 طوابع',
+            \App\Services\WhatsApp\Assistant::joinNumbers("الباقة 13 400 دج بدل 9\u{00A0}400 دج، اتصل على 0555 12 34 56 أو +213 699 08 23 86، 10 طوابع"));
+    }
 }

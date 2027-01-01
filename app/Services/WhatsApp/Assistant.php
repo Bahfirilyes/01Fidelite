@@ -69,6 +69,15 @@ class Assistant
      *
      * @return list<string>
      */
+    /**
+     * Nombres collés : dans un message arabe, WhatsApp affiche de droite à gauche les groupes séparés
+     * par une espace (« 3 500 » devient « 500 3 », un numéro « 0555 12 34 56 » est inversé).
+     */
+    public static function joinNumbers(string $text): string
+    {
+        return preg_replace('/(?<=\d)[ \x{00A0}\x{202F}\x{2009}](?=\d)/u', '', $text);
+    }
+
     public static function parts(string $text): array
     {
         $text = preg_replace('/[\x{1F000}-\x{1FAFF}\x{2600}-\x{27BF}\x{2B00}-\x{2BFF}\x{2300}-\x{23FF}\x{FE0F}\x{200D}\x{20E3}]/u', '', $text);
@@ -406,10 +415,10 @@ class Assistant
             '{{annual_offer}}' => \App\Support\AnnualOffer::prompt(),
             '{{flash_offer}}' => \App\Support\FlashOffer::prompt(),
             '{{rip}}' => (string) config('whatsapp.payment_rip'),
-            '{{price_essentiel}}' => number_format((int) config('fidelite.plans.essentiel.price'), 0, ',', ' '),
-            '{{price_pro}}' => number_format((int) config('fidelite.plans.pro.price'), 0, ',', ' '),
-            '{{price_pack_essentiel}}' => number_format((int) config('fidelite.packs.pack_essentiel.price'), 0, ',', ' '),
-            '{{price_pack_pro}}' => number_format((int) config('fidelite.packs.pack_pro.price'), 0, ',', ' '),
+            '{{price_essentiel}}' => number_format((int) config('fidelite.plans.essentiel.price'), 0, '', ''),
+            '{{price_pro}}' => number_format((int) config('fidelite.plans.pro.price'), 0, '', ''),
+            '{{price_pack_essentiel}}' => number_format((int) config('fidelite.packs.pack_essentiel.price'), 0, '', ''),
+            '{{price_pack_pro}}' => number_format((int) config('fidelite.packs.pack_pro.price'), 0, '', ''),
             '{{activities}}' => collect(config('fidelite.activities'))->map(fn ($label, $code) => "$code ($label)")->implode(', '),
         ]).Learner::promptSection();
     }
