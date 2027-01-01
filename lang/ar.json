@@ -482,5 +482,20 @@
     "Coiffeurs, barbiers, instituts de beauté": "الحلاقون وصالونات التجميل",
     "Restaurants, cafés, fast-foods": "المطاعم والمقاهي والأكل السريع",
     "Vous avez déjà choisi votre mot de passe : connectez-vous avec votre numéro et ce mot de passe.": "لقد اخترت كلمة السر من قبل: ادخل برقم هاتفك وكلمة السر هذه.",
-    "Ce lien a expiré : connectez-vous avec votre numéro et votre mot de passe, ou demandez un nouveau lien sur WhatsApp.": "انتهت صلاحية هذا الرابط: ادخل برقم هاتفك وكلمة السر، أو اطلب رابطاً جديداً عبر واتساب."
+    "Ce lien a expiré : connectez-vous avec votre numéro et votre mot de passe, ou demandez un nouveau lien sur WhatsApp.": "انتهت صلاحية هذا الرابط: ادخل برقم هاتفك وكلمة السر، أو اطلب رابطاً جديداً عبر واتساب.",
+    "Abonnements": "الاشتراكات",
+    "Affiche QR": "ملصق QR",
+    "Carte de fidélité": "بطاقة الولاء",
+    "Données refusées.": "البيانات مرفوضة.",
+    "Enregistré une fois pour toutes vos applications.": "يُحفظ مرة واحدة لكل تطبيقاتك.",
+    "Expirée le :date": "انتهى في :date",
+    "Le cadeau, les tampons ou les points se règlent dans « Ma carte de fidélité ».": "الهدية والطوابع أو النقاط تُضبط في « بطاقة الولاء الخاصة بي ».",
+    "Mon commerce": "محلي",
+    "Ouvrir :app": "فتح :app",
+    "Position du commerce": "موقع المحل",
+    "Quand un client passe près de votre commerce, son téléphone lui rappelle sa carte. Appuyez sur « Je suis dans mon commerce » depuis votre téléphone, dans votre commerce. Laissez vide pour ne pas avoir d'alerte.": "عندما يمر زبون قرب محلك، يذكّره هاتفه ببطاقته. اضغط « أنا في محلي » من هاتفك وأنت داخل المحل. اتركه فارغاً إذا لم ترد التنبيه.",
+    "Vos autres applications": "تطبيقاتك الأخرى",
+    "couleur": "اللون",
+    "langues": "اللغات",
+    "Couleur des pages client": "لون صفحات الزبائن"
 }

@@ -66,4 +66,33 @@ class ApiController extends Controller
 
         return response()->json($r, $r['status']);
     }
+
+    /** Réglages propres à cette appli, pour la page « Paramètres » unique d'une appli reliée. */
+    public function settings(Request $request, \App\Apps\Settings $settings)
+    {
+        $r = $settings->describe($this->settingsIds($request));
+
+        return $r ? response()->json($r) : response()->json(['error' => 'not_linked'], 403);
+    }
+
+    public function saveSettings(Request $request, \App\Apps\Settings $settings)
+    {
+        $data = $this->settingsIds($request) + $request->validate([
+            'section' => ['required', 'string', 'max:40'],
+            'values' => ['nullable', 'array'],
+        ]);
+        $r = $settings->apply($data);
+
+        return $r ? response()->json($r) : response()->json(['error' => 'not_linked'], 403);
+    }
+
+    private function settingsIds(Request $request): array
+    {
+        return $request->validate([
+            'from' => ['required', Rule::in(array_keys(config('apps.catalog'))), Rule::notIn([Apps::self()])],
+            'from_account_id' => ['required', 'integer'],
+            'account_id' => ['required', 'integer'],
+            'locale' => ['nullable', 'in:fr,ar,en'],
+        ]);
+    }
 }
