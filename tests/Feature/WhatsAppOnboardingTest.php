@@ -91,7 +91,10 @@ class WhatsAppOnboardingTest extends TestCase
         $this->put(route('access.update'), ['password' => 'motdepasse1', 'password_confirmation' => 'motdepasse1'])->assertRedirect(route('card.edit'));
         $this->post(route('logout'));
 
-        $this->get($m[0])->assertForbidden(); // lien envoyé avant le changement de mot de passe
+        // lien envoyé avant le choix du mot de passe : plus de connexion directe, page de connexion avec son numéro
+        $this->get($m[0])->assertRedirect(route('login'))->assertSessionHasInput('email', '0555000111');
+        $this->assertGuest();
+        $this->assertNotNull($user->fresh()->password_chosen_at);
         $this->post(route('login'), ['email' => '0555 00 01 11', 'password' => 'motdepasse1'])->assertRedirect(route('dashboard'));
         $this->assertAuthenticatedAs($user);
     }
@@ -107,7 +110,82 @@ class WhatsAppOnboardingTest extends TestCase
     public function test_lien_falsifie_refuse(): void
     {
         $user = User::factory()->create();
-        $this->get('/bienvenue/'.$user->id.'?v='.Onboarding::version($user))->assertForbidden();
+        $this->get('/bienvenue/'.$user->id.'?v='.Onboarding::version($user))->assertRedirect(route('login'));
+        $this->assertGuest();
+    }
+
+    public function test_l_apercu_de_lien_de_whatsapp_ne_connecte_pas(): void
+    {
+        $this->botSays('Prête : {{lien}} [[CARTE: Café Yasmine | cafe]]');
+        preg_match('#https?://\S+#', $this->sentText(), $m);
+
+        foreach (['WhatsApp/2.23.20.0 A', 'facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)', 'meta-externalagent/1.1'] as $ua) {
+            $this->withHeader('User-Agent', $ua)->get($m[0])->assertOk()->assertSee('01Fidélité');
+            $this->assertGuest();
+        }
+
+        // bouton de la page d'aperçu (humain pris pour un robot) : connexion
+        $this->withHeader('User-Agent', 'WhatsApp/2.23.20.0 A')->get($m[0].'&ouvrir=1')->assertRedirect(route('access.edit'));
+        $this->post(route('logout'));
+
+        // le commerçant, lui, est bien connecté ensuite avec le même lien
+        $this->withHeader('User-Agent', 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 Version/17.5 Mobile/15E148 Safari/604.1')
+            ->get($m[0])->assertRedirect(route('access.edit'));
+        $this->assertAuthenticatedAs(User::sole());
+    }
+
+    public function test_mot_de_passe_choisi_le_robot_donne_l_adresse_de_connexion_et_jamais_l_ancien_lien(): void
+    {
+        $this->botSays('Prête : {{lien}} [[CARTE: Café Yasmine | cafe]]');
+        preg_match('#https?://\S+#', $this->sentText(), $m);
+        $old = $m[0];
+        $user = User::sole();
+        $user->update(['password' => 'motdepasse1']);
+
+        // l'IA écrit {{lien}} : adresse de connexion, pas de lien de connexion directe
+        $this->botSays('Voici le lien : {{lien}}');
+        $this->assertStringContainsString(route('login'), $this->sentText());
+        $this->assertStringNotContainsString('/bienvenue/', $this->sentText());
+
+        // l'IA recopie l'ancien lien : remplacé
+        $this->botSays("Voici un nouveau lien : $old");
+        $this->assertStringContainsString(route('login'), $this->sentText());
+        $this->assertStringNotContainsString('/bienvenue/', $this->sentText());
+    }
+
+    public function test_pas_encore_de_mot_de_passe_l_ancien_lien_recopie_devient_un_lien_valable(): void
+    {
+        $this->botSays('Prête : {{lien}} [[CARTE: Café Yasmine | cafe]]');
+        preg_match('#https?://\S+#', $this->sentText(), $m);
+        $stale = preg_replace('/signature=[^&\s]+/', 'signature=abc', $m[0]);
+
+        $this->botSays("Voici : $stale");
+        preg_match('#https?://\S+#', $this->sentText(), $m2);
+        $this->assertStringNotContainsString('signature=abc', $m2[0]);
+        $this->get($m2[0])->assertRedirect(route('access.edit'));
+    }
+
+    public function test_l_ia_ne_voit_pas_les_anciens_liens_et_sait_que_le_mot_de_passe_est_choisi(): void
+    {
+        $this->botSays('Prête : {{lien}} [[CARTE: Café Yasmine | cafe]]');
+        User::sole()->update(['password' => 'motdepasse1']);
+        $conversation = WhatsAppConversation::sole();
+        $conversation->messages()->create(['wamid' => 'w9', 'direction' => 'in', 'author' => 'client', 'body' => 'الرابط لا يعمل']);
+
+        config(['whatsapp.ai' => 'gemini', 'whatsapp.gemini_key' => 'k']);
+        Http::fake(['generativelanguage.googleapis.com/*' => Http::response(['candidates' => [['content' => ['parts' => [['text' => 'ok']]]]]])]);
+        $this->app->forgetInstance(Assistant::class);
+        app(Assistant::class)->reply($conversation->fresh());
+
+        Http::assertSent(function ($r) {
+            if (! str_contains($r->url(), 'generativelanguage')) {
+                return false;
+            }
+            $body = json_encode($r->data(), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+
+            return ! str_contains($body, '/bienvenue/') && str_contains($body, '{{lien}}')
+                && str_contains($r['systemInstruction']['parts'][0]['text'], 'Il a déjà choisi son mot de passe');
+        });
     }
 
     public function test_le_robot_envoie_la_video_de_demonstration(): void

@@ -285,6 +285,8 @@ class Assistant
         foreach ($rows as $row) {
             $role = $row->direction === 'in' ? 'user' : 'assistant';
             $text = $row->author === 'humain' ? '[Réponse écrite par le propriétaire] '.$row->body : $row->body;
+            // liens de connexion déjà envoyés : masqués, pour que le robot écrive {{lien}} au lieu de recopier un lien périmé
+            $text = preg_replace(Onboarding::LINK_PATTERN, '{{lien}}', $text);
             $image = in_array($row->id, $withImage, true) ? app(Media::class)->image($row) : null;
             if ($row->media_id && ! $image) {
                 $text = str_replace('[Photo]', '[Photo que tu ne peux pas afficher]', $text);
@@ -350,7 +352,24 @@ class Assistant
             ."- Aide-le à s'en servir : il se connecte sur ".route('login')." (e-mail ou numéro WhatsApp, et son mot de passe), "
             ."puis menu « Paramètres », section « Affiche QR code », pour imprimer son affiche QR (A4, A5 ou A6) et la poser à la caisse. "
             .($customers === 0 ? "Il n'a encore aucun client : le plus utile est de l'aider à poser l'affiche et à inscrire ses premiers clients.\n" : "\n")
+            .$this->accessContext($shop, (bool) $conversation->shop_id)
             ."- Mot de passe oublié : dis-lui que l'équipe le lui renvoie ici très vite.\n";
+    }
+
+    /** Comment il revient dans son espace : lien de connexion directe, ou numéro et mot de passe une fois celui-ci choisi. */
+    private function accessContext(\App\Models\Shop $shop, bool $createdHere): string
+    {
+        if (! $createdHere || ! $shop->owner) {
+            return '';
+        }
+        if ($shop->owner->hasChosenPassword()) {
+            return "- **Il a déjà choisi son mot de passe** (le ".$shop->owner->password_chosen_at->format('d/m à H:i')."). "
+                ."Le lien de connexion directe ne marche donc plus, c'est voulu (sécurité). S'il n'arrive pas à entrer ou redemande un lien : "
+                ."donne-lui l'adresse ".route('login')." (ou écris {{lien}}, qui devient cette adresse), à ouvrir avec son numéro WhatsApp et le mot de passe qu'il a choisi. "
+                ."Ne parle pas de navigateur ni de Safari : ce n'est pas la cause. Ne promets jamais un « nouveau lien » qui connecte directement.\n";
+        }
+
+        return "- Il n'a pas encore choisi de mot de passe : pour revenir dans son espace, écris {{lien}} (un lien de connexion directe, valable 7 jours, lui sera envoyé).\n";
     }
 
     /** Commande déjà notée : le robot ne redemande pas les coordonnées. */
@@ -387,7 +406,8 @@ class Assistant
 
                 continue;
             }
-            preg_match_all('/[^.!؟?\n]*[؟?]/u', (string) $row->body, $m);
+            // les adresses (liens de connexion…) ne sont pas des questions, même avec un « ? »
+            preg_match_all('/[^.!؟?\n]*[؟?]/u', preg_replace('~https?://\S+~u', '', (string) $row->body), $m);
             foreach ($m[0] as $q) {
                 $q = trim($q);
                 if (mb_strlen($q) >= 8) {

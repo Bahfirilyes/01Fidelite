@@ -40,6 +40,36 @@ class Onboarding
         return str_ends_with($user->email, '@'.self::EMAIL_DOMAIN);
     }
 
+    /** Lien de connexion directe envoyé par le robot (pour le retrouver dans un texte, et le remplacer). */
+    public const LINK_PATTERN = '~https?://[^\s]*/bienvenue/[^\s]*~u';
+
+    /**
+     * Lien à donner à ce commerçant : connexion directe tant qu'il n'a pas choisi de mot de passe,
+     * ensuite l'adresse de connexion (numéro et mot de passe) : un lien de connexion directe ne marcherait plus.
+     */
+    public static function linkFor(?User $user): string
+    {
+        if (! $user) {
+            return route('register');
+        }
+
+        return $user->hasChosenPassword() ? route('login') : self::loginLink($user);
+    }
+
+    /** Identifiant à pré-remplir sur la page de connexion : son numéro (0555…), sinon son e-mail s'il est réel. */
+    public static function loginIdentifier(User $user): ?string
+    {
+        $number = $user->shop?->whatsapp;
+        if ($number && str_starts_with($number, '213') && strlen($number) === 12) {
+            return '0'.substr($number, 3);
+        }
+        if ($number) {
+            return '+'.$number;
+        }
+
+        return self::hasPlaceholderEmail($user) ? null : $user->email;
+    }
+
     /** Lien qui connecte directement le commerçant à son espace, valable 7 jours. */
     public static function loginLink(User $user): string
     {
@@ -82,13 +112,15 @@ class Onboarding
                 Log::info('WhatsApp : carte déjà inscrite sur le site, pas de doublon', ['conversation' => $conversation->id]);
             }
 
-            return str_replace('{{lien}}', route('login'), $text);
+            return str_replace('{{lien}}', route('login'), preg_replace(self::LINK_PATTERN, route('login'), $text));
         }
         if (! $shop && $wantsCard) {
             $shop = $this->create($conversation, $m[1], strtolower($m[2]));
         }
 
-        $link = $shop?->owner ? self::loginLink($shop->owner) : route('register');
+        $link = self::linkFor($shop?->owner);
+        // ancien lien recopié de la conversation : remplacé par le lien valable aujourd'hui
+        $text = preg_replace(self::LINK_PATTERN, $link, $text);
         if (str_contains($text, '{{lien}}')) {
             return str_replace('{{lien}}', $link, $text);
         }

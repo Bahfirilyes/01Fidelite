@@ -103,7 +103,7 @@ Route::middleware(['auth', 'shop'])->prefix('dashboard')->group(function () {
 });
 
 // Lien de connexion envoyé sur WhatsApp par le robot après création de la carte (signé, 7 jours)
-Route::get('/bienvenue/{user}', \App\Http\Controllers\Auth\WhatsAppWelcomeController::class)->middleware(['signed', 'throttle:20,1'])->name('whatsapp.welcome');
+Route::get('/bienvenue/{user}', \App\Http\Controllers\Auth\WhatsAppWelcomeController::class)->middleware('throttle:20,1')->name('whatsapp.welcome');
 
 // Connexion depuis l'admin central (lien signé à usage unique)
 Route::get('/sso/{user}', [SsoController::class, 'login'])->middleware('signed')->name('sso');
