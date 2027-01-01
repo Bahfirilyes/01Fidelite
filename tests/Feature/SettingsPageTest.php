@@ -106,6 +106,16 @@ class SettingsPageTest extends TestCase
         $this->actingAs($shop->owner)->get(route('settings.edit'))->assertOk()->assertSee('01Salon ne répond pas');
     }
 
+    public function test_appli_pas_encore_a_jour_la_liaison_est_gardee(): void
+    {
+        $shop = $this->shop();
+        AppLink::create(['user_id' => $shop->owner->id, 'app' => 'salon', 'account_id' => 7, 'name' => 'Barber Riad']);
+        Http::fake(['salon.test/*' => Http::response('', 404)]);
+
+        $this->actingAs($shop->owner)->get(route('settings.edit'))->assertOk()->assertSee('01Salon ne répond pas');
+        $this->assertSame(1, AppLink::count());
+    }
+
     public function test_api_reglages_pour_une_appli_reliee(): void
     {
         $shop = $this->shop();

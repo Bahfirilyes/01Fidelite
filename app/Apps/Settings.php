@@ -95,7 +95,8 @@ class Settings
     private function remote(User $user, string $app, AppLink $link): array
     {
         $res = $this->call($app, 'settings', $this->ids($user, $link));
-        if ($res && ($res->status() === 404 || $res->status() === 403)) {
+        // seulement sur réponse explicite : une appli pas encore à jour (404) ne coupe pas la liaison
+        if ($res && $res->status() === 403 && $res->json('error') === 'not_linked') {
             $link->delete(); // compte supprimé ou liaison coupée de l'autre côté
 
             return ['sections' => [], 'plan' => null, 'error' => 'unlinked'];
