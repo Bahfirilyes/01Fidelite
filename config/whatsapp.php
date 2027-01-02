@@ -10,6 +10,8 @@ return [
     // interrupteur de l'admin central (réglage en base « whatsapp_paused ») : true = le robot ne répond plus
     'paused' => false,
     // compte BaridiMob (RIP) donné par le robot au client qui veut payer
+    // numéro que le robot donne au prospect pour appeler le responsable (cas délicat, question sans réponse)
+    'owner_phone' => env('WHATSAPP_OWNER_PHONE', '0699082386'),
     'payment_rip' => env('WHATSAPP_PAYMENT_RIP', '00799999002470242558'),
     // robot rallumé : il répond aux messages restés sans réponse depuis moins de N heures (24 h max chez WhatsApp)
     'catch_up_hours' => (float) env('WHATSAPP_CATCH_UP_HOURS', 23.5),

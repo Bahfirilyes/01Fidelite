@@ -435,6 +435,7 @@ class Assistant
             '{{annual_offer}}' => \App\Support\AnnualOffer::prompt(),
             '{{flash_offer}}' => \App\Support\FlashOffer::prompt(),
             '{{rip}}' => (string) config('whatsapp.payment_rip'),
+            '{{owner_phone}}' => (string) config('whatsapp.owner_phone'),
             '{{price_essentiel}}' => number_format((int) config('fidelite.plans.essentiel.price'), 0, '', ''),
             '{{price_pro}}' => number_format((int) config('fidelite.plans.pro.price'), 0, '', ''),
             '{{price_pack_essentiel}}' => number_format((int) config('fidelite.packs.pack_essentiel.price'), 0, '', ''),

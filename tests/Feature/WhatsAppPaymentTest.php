@@ -119,5 +119,7 @@ class WhatsAppPaymentTest extends TestCase
         $this->assertStringContainsString('[[PAIEMENT: essentiel | 3500]]', $prompt);
         $this->assertStringNotContainsString('{{rip}}', $prompt);
         $this->assertStringContainsString('(3500 DA pour un an)', $prompt);
+        $this->assertStringContainsString('appeler directement le responsable au **0699082386**', $prompt);
+        $this->assertStringNotContainsString('{{owner_phone}}', $prompt);
     }
 }
